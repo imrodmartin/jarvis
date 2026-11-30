@@ -1,0 +1,42 @@
+{#
+/**
+ * @file
+ * Jarvis "today's date" SDC.
+ *
+ * Why this renders twice. The date is printed server-side so it is in the HTML
+ * for crawlers and for anyone without JavaScript, and then corrected in the
+ * browser on load. A printed date is the one thing on a page that goes wrong
+ * purely through the passage of time: nothing invalidates a cache tag at
+ * midnight, so a cached page would keep yesterday's date until something else
+ * on the site changed. Rather than fight the render cache with a max-age that
+ * every layer above would have to honour, the markup carries the site's
+ * timezone and the browser refreshes the text. Worst case with JS off is a
+ * date that is as fresh as the page cache, which is what every other dated
+ * thing on the page already is.
+ *
+ * The timezone travels with the element on purpose: the visitor's clock is not
+ * the town's. A reader in California at 9pm would otherwise be told it is
+ * still yesterday in a town that is already on tomorrow.
+ */
+#}
+{% set space = include('@jarvis/jarvis-spacing.html.twig') %}
+{% set fmt = format|default('long') %}
+{# Mirrors the Intl options in today.js, so the printed date does not change
+   shape when the browser refreshes it. The browser formats to the page's own
+   locale, so these are the English fallbacks. #}
+{% set php_formats = {
+  'weekday_long': 'l, F j, Y',
+  'long': 'F j, Y',
+  'weekday': 'l',
+} %}
+{% set tag = heading_level|default('h2') %}
+{# 'e' is the timezone identifier, e.g. America/Indiana/Indianapolis. #}
+{% set tz = 'now'|date('e') %}
+<{{ tag }} class="jarvis-today text-{{ align|default('center') }} {{ space }}">
+  {%- if prefix|default('')|trim %}<span class="jarvis-today__prefix">{{ prefix|trim }}</span> {% endif -%}
+  <time class="jarvis-today__date"
+        datetime="{{ 'now'|date('Y-m-d') }}"
+        data-jarvis-today
+        data-format="{{ fmt }}"
+        data-timezone="{{ tz }}">{{ 'now'|date(php_formats[fmt]) }}</time>
+</{{ tag }}>

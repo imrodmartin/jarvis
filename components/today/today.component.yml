@@ -1,0 +1,99 @@
+$schema: https://git.drupalcode.org/project/drupal/-/raw/HEAD/core/assets/schemas/v1/metadata.schema.json
+name: "Today's date"
+status: stable
+description: "Today's date, printed. For the standing banners small sites use to look current without anyone editing them: \"Today in the village: November 30, 2026\" over the collection days and office hours."
+category: Jarvis
+libraryOverrides:
+  dependencies:
+    - core/drupal
+    - core/once
+props:
+  type: object
+  properties:
+    prefix:
+      title: 'Text before the date'
+      description: 'Appears on the same line, before the date. Leave empty for the date alone.'
+      type: string
+      examples:
+        - 'Today in the village:'
+    format:
+      title: 'Date format'
+      type: string
+      enum: [weekday_long, long, weekday]
+      'meta:enum':
+        weekday_long: 'Monday, November 30, 2026'
+        long: 'November 30, 2026'
+        weekday: 'Monday'
+      default: long
+      examples:
+        - long
+    heading_level:
+      title: 'Heading level'
+      description: 'Pick the level that follows the heading above it. Use "Not a heading" when the date only labels the row below.'
+      type: string
+      enum: [h2, h3, h4, p]
+      'meta:enum':
+        h2: 'Heading 2'
+        h3: 'Heading 3'
+        h4: 'Heading 4'
+        p: 'Not a heading'
+      default: h2
+      examples:
+        - h2
+    align:
+      title: Alignment
+      type: string
+      enum: [start, center, end]
+      'meta:enum':
+        start: Left
+        center: Centred
+        end: Right
+      default: center
+      examples:
+        - center
+    padding:
+      title: Padding
+      type: string
+      enum: [none, all, top, bottom, left, right]
+      'meta:enum':
+        none: None
+        all: 'All sides'
+        top: Top
+        bottom: Bottom
+        left: Left
+        right: Right
+      default: none
+    padding_size:
+      title: 'Padding size'
+      type: string
+      enum: [small, medium, large]
+      'meta:enum':
+        small: 'Small (10px)'
+        medium: 'Medium (20px)'
+        large: 'Large (30px)'
+      default: medium
+    margin:
+      title: Margin
+      type: string
+      enum: [none, all, top, bottom, left, right]
+      'meta:enum':
+        none: None
+        all: 'All sides'
+        top: Top
+        bottom: Bottom
+        left: Left
+        right: Right
+      default: none
+    margin_size:
+      title: 'Margin size'
+      type: string
+      enum: [small, medium, large]
+      'meta:enum':
+        small: 'Small (10px)'
+        medium: 'Medium (20px)'
+        large: 'Large (30px)'
+      default: medium
+    vertical_padding:
+      title: 'Vertical padding (30px)'
+      type: boolean
+      default: false

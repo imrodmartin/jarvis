@@ -1,0 +1,9 @@
+/* Jarvis "today's date" SDC. */
+.jarvis-today {
+  margin-bottom: 0;
+}
+
+.jarvis-today__prefix {
+  font-weight: 400;
+  opacity: 0.85;
+}
