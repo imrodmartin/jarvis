@@ -1,0 +1,59 @@
+/*
+ * Maintenance page (templates/maintenance-page.html.twig).
+ *
+ * One centred narrow column. Selectors are a single class or :where() so a
+ * site's own maintenance CSS (module CSS loads before theme CSS) still wins at
+ * equal or higher specificity. No Bootstrap utilities: they are !important.
+ */
+.jarvis-maintenance {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 36rem;
+  margin: 0 auto;
+  padding: clamp(2.5rem, 12vh, 7rem) 1.5rem 3rem;
+  text-align: center;
+}
+
+.jarvis-maintenance__header {
+  margin-bottom: 2.5rem;
+}
+
+:where(.jarvis-maintenance__logo) {
+  display: inline-block;
+}
+
+:where(.jarvis-maintenance__logo img) {
+  display: block;
+  width: 16rem;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+}
+
+.jarvis-maintenance__site-name {
+  margin: 1rem 0 0;
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.jarvis-maintenance__slogan {
+  margin: 0.25rem 0 0;
+  font-size: 0.9375rem;
+  opacity: 0.8;
+}
+
+:where(.jarvis-maintenance__main h1) {
+  font-size: clamp(1.75rem, 4vw + 1rem, 2.25rem);
+  margin-bottom: 1rem;
+}
+
+:where(.jarvis-maintenance__main) {
+  font-size: 1.125rem;
+  line-height: 1.6;
+}
+
+.jarvis-maintenance__footer {
+  margin-top: 3rem;
+  font-size: 0.875rem;
+}

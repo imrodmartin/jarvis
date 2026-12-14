@@ -1,0 +1,54 @@
+{#
+/**
+ * @file
+ * Jarvis maintenance page: shown to visitors while the site is in maintenance
+ * mode (including during updates run from MyOps' Servers tab).
+ *
+ * Without this template core's bare one rendered: logo, site name as an h1,
+ * title as a second h1, all flush against the left edge.
+ *
+ * Variables are core's (see ThemePreprocess::preprocessMaintenancePage()), so a
+ * site module can still change them in hook_preprocess_maintenance_page():
+ * swap `logo`, blank `site_name`, attach its own library.
+ *
+ * Logo polarity: Jarvis cannot know whether a site's logo is dark or light
+ * text, and a logo made for a dark nav bar vanishes on a white page. So the
+ * page does not guess. It uses the site's normal body colours, and the site
+ * name is always printed as plain text under the logo, so the page names the
+ * site even when the logo is invisible. A site with a light-on-dark logo
+ * should swap `logo` for a dark version in its own preprocess hook (as
+ * navigatetomorrow.com's nt_site module does) and may blank `site_name`.
+ *
+ * The <header>/<main> elements and the single h1 in <main> are kept on purpose:
+ * site CSS targets `header img` and `main h1`. Selectors in
+ * css/maintenance.css stay low-specificity so such site CSS wins.
+ */
+#}
+{{ attach_library('jarvis/maintenance') }}
+<div class="jarvis-maintenance">
+  <header class="jarvis-maintenance__header">
+    {% if logo %}
+      <a href="{{ front_page }}" rel="home" class="jarvis-maintenance__logo">
+        <img src="{{ logo }}" alt="{{ site_name ?: 'Home'|t }}">
+      </a>
+    {% endif %}
+    {% if site_name %}
+      <p class="jarvis-maintenance__site-name">{{ site_name }}</p>
+    {% endif %}
+    {% if site_slogan %}
+      <p class="jarvis-maintenance__slogan">{{ site_slogan }}</p>
+    {% endif %}
+  </header>
+
+  <main id="main-content" class="jarvis-maintenance__main">
+    {% if title %}
+      <h1>{{ title }}</h1>
+    {% endif %}
+    {{ page.highlighted }}
+    {{ page.content }}
+  </main>
+
+  {% if page.footer %}
+    <footer class="jarvis-maintenance__footer">{{ page.footer }}</footer>
+  {% endif %}
+</div>
