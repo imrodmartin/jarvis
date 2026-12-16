@@ -169,3 +169,7 @@ props:
       title: 'Vertical padding (30px)'
       type: boolean
       default: false
+slots:
+  aside:
+    title: 'Side content'
+    description: 'Optional second card on the opposite side of the band from the text card (right of it, or left when the text card is on the right), in the same card color. Stacks under the text card on tablets and phones.'

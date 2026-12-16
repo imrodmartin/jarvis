@@ -31,7 +31,15 @@
 {% set src = video.src is defined ? video.src : '' %}
 {% set poster = video.poster is defined ? video.poster : '' %}
 {% set tl = title_level|default('h2') %}
-<section class="jarvis-video-bg jarvis-video-bg--{{ height }} jarvis-video-bg--{{ align }} {{ space }}">
+{# Optional 'aside' slot: a second card at the opposite edge, same colour. #}
+{% set has_aside = aside is defined and aside is not empty %}
+{% set card_class = box_background != 'none' ? 'jarvis-bg--' ~ box_background : 'jarvis-video-bg__card--bare' %}
+{% set card_bg %}
+  {% if box_background != 'none' %}
+    <span class="jarvis-video-bg__card-bg jarvis-bg--{{ box_background }}" style="{{ kc ? 'background: ' ~ kc ~ '; ' : '' }}opacity: {{ box_opacity / 100 }};" aria-hidden="true"></span>
+  {% endif %}
+{% endset %}
+<section class="jarvis-video-bg jarvis-video-bg--{{ height }} jarvis-video-bg--{{ align }}{{ has_aside ? ' jarvis-video-bg--split' }} {{ space }}">
   {% if src %}
     {# Decorative background footage: muted + aria-hidden, and kept out of the
        tab order. WCAG 2.2.2 — anything that moves for 5s+ needs a pause
@@ -48,10 +56,8 @@
        which stripped the card's padding whenever this sat in a column layout.
        Own flex class, Bootstrap's justify-content-* utilities on top. #}
     <div class="jarvis-video-bg__row {{ justify_class }}">
-      <div class="jarvis-video-bg__card {{ box_background != 'none' ? 'jarvis-bg--' ~ box_background : 'jarvis-video-bg__card--bare' }}"{% if on_vars %} style="{{ on_vars }}"{% endif %}>
-        {% if box_background != 'none' %}
-          <span class="jarvis-video-bg__card-bg jarvis-bg--{{ box_background }}" style="{{ kc ? 'background: ' ~ kc ~ '; ' : '' }}opacity: {{ box_opacity / 100 }};" aria-hidden="true"></span>
-        {% endif %}
+      <div class="jarvis-video-bg__card {{ card_class }}"{% if on_vars %} style="{{ on_vars }}"{% endif %}>
+        {{ card_bg }}
         <div class="jarvis-video-bg__content">
           {% if title %}<{{ tl }} class="jarvis-video-bg__title">{{ title }}</{{ tl }}>{% endif %}
           {% if body %}<div class="jarvis-video-bg__body">{{ body }}</div>{% endif %}
@@ -61,6 +67,14 @@
           {% endif %}
         </div>
       </div>
+      {% if has_aside %}
+        <div class="jarvis-video-bg__card jarvis-video-bg__aside {{ card_class }}"{% if on_vars %} style="{{ on_vars }}"{% endif %}>
+          {{ card_bg }}
+          <div class="jarvis-video-bg__content jarvis-video-bg__aside-content">
+            {{ aside }}
+          </div>
+        </div>
+      {% endif %}
     </div>
   </div>
   {% if src %}

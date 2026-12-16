@@ -51,7 +51,9 @@ Left, and overrides it when set to Center or Right.
 - **Video with Sidebar** — video beside an eyebrow/title/description column;
   placeable in Canvas or driven by a View.
 - **Video Background** — full-bleed looping background video with text and
-  buttons over it.
+  buttons over it. An optional **Side content** slot adds a second card at the
+  opposite edge (showtimes, hours, a form); it stacks under the text card on
+  tablets and phones.
 - **Timeline** — up to six numbered steps, rendered as a vertical timeline or
   tabs.
 - **Stat card** — icon, big (optionally animated) number, description.
