@@ -27,13 +27,19 @@ props:
         - medium
     overlay:
       title: 'Background dimming (%)'
-      description: 'Darkens the video behind the text. 0 = untouched video, 100 = solid black.'
+      description: 'Dims the video behind the text. 0 = untouched video, 100 = solid dimming color (black unless you pick one below).'
       type: integer
       minimum: 0
       maximum: 100
       default: 30
       examples:
         - 30
+    overlay_color:
+      title: 'Background dimming color'
+      description: 'Any color for the dimming layer. Leave empty for black.'
+      type: string
+      $ref: 'json-schema-definitions://canvas.module/color'
+      'x-canvas-color-picker': 'kit-and-free'
     align:
       title: 'Text card position'
       type: string
@@ -61,6 +67,12 @@ props:
       default: dark
       examples:
         - dark
+    box_color:
+      title: 'Text card custom color'
+      description: 'Any color for the text card; overrides the card color above while the card is on. The text switches to white or near-black, whichever reads better on it.'
+      type: string
+      $ref: 'json-schema-definitions://canvas.module/color'
+      'x-canvas-color-picker': 'kit-and-free'
     box_opacity:
       title: 'Text card opacity (%)'
       description: 'Opacity of the colored card only. The text on top of it stays fully opaque.'

@@ -52,6 +52,12 @@ props:
       default: 40
       examples:
         - 40
+    overlay_color:
+      title: 'Overlay color'
+      description: 'Any color for the overlay. Leave empty for black (white under dark text). Its opacity is still raised automatically to keep the text at WCAG AA; a color that cannot reach AA at any opacity falls back to black or white.'
+      type: string
+      $ref: 'json-schema-definitions://canvas.module/color'
+      'x-canvas-color-picker': 'kit-and-free'
     align:
       title: 'Text alignment'
       type: string
@@ -91,6 +97,12 @@ props:
       default: none
       examples:
         - none
+    box_color:
+      title: 'Text card custom color'
+      description: 'Any color for the text card; overrides the dark/light choice above while the card is on. The text switches to white or near-black, whichever reads better on it.'
+      type: string
+      $ref: 'json-schema-definitions://canvas.module/color'
+      'x-canvas-color-picker': 'kit-and-free'
     box_opacity:
       title: 'Text card opacity (%)'
       description: 'Opacity of the card only; the text on it stays fully opaque. Raised automatically when the photo behind it needs more to keep the text at WCAG AA.'

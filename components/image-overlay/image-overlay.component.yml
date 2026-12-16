@@ -72,6 +72,12 @@ props:
         dark: 'Dark (#1a1a1a)'
         light: 'Light (#f5f5f5)'
       default: primary
+    background_color:
+      title: 'Overlay custom color'
+      description: 'Any color for the text overlay; overrides the overlay color above. The text switches to white or near-black, whichever reads better on it.'
+      type: string
+      $ref: 'json-schema-definitions://canvas.module/color'
+      'x-canvas-color-picker': 'kit-and-free'
     overlay_opacity:
       title: 'Overlay opacity (%)'
       description: 'Opacity of the colored card behind the text. Text stays fully opaque.'

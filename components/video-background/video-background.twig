@@ -16,6 +16,18 @@
 {% set overlay = overlay is defined ? overlay : 30 %}
 {% set box_background = box_background|default('dark') %}
 {% set box_opacity = box_opacity is defined ? box_opacity : 85 %}
+{# Custom colours (Canvas colour props), normalised to rgb() or ''. A custom
+   card takes white or #212529 text, whichever reads better on it, through the
+   same --jarvis-on vars the stock jarvis-bg--* classes set. A card colour no
+   text can pass on even solid (a mid grey) is dropped for the stock one. #}
+{% set oc = overlay_color|default('')|jarvis_color %}
+{% set kc = box_background != 'none' ? box_color|default('')|jarvis_color : '' %}
+{% set ktext = kc ? kc|jarvis_best_text : '' %}
+{% if kc and null|jarvis_tint(kc, ktext, 1) is null %}
+  {% set kc = '' %}
+{% endif %}
+{% set on = ktext == 'dark' ? '#212529' : '#fff' %}
+{% set on_vars = kc ? '--jarvis-on: ' ~ on ~ '; --jarvis-on-rgb: ' ~ (ktext == 'dark' ? '33, 37, 41' : '255, 255, 255') ~ '; --jarvis-link-hover: ' ~ on ~ ';' : '' %}
 {% set src = video.src is defined ? video.src : '' %}
 {% set poster = video.poster is defined ? video.poster : '' %}
 {% set tl = title_level|default('h2') %}
@@ -29,16 +41,16 @@
       <source src="{{ src }}">
     </video>
   {% endif %}
-  <div class="jarvis-video-bg__dim" style="opacity: {{ overlay / 100 }};" aria-hidden="true"></div>
+  <div class="jarvis-video-bg__dim" style="{{ oc ? 'background-color: ' ~ oc ~ '; ' : '' }}opacity: {{ overlay / 100 }};" aria-hidden="true"></div>
   <div class="container jarvis-video-bg__inner">
     {# Deliberately NOT a Bootstrap .row: overrides.css has a descendant rule
        (.jarvis-columns .row > *) that zeroes the top padding of every row child,
        which stripped the card's padding whenever this sat in a column layout.
        Own flex class, Bootstrap's justify-content-* utilities on top. #}
     <div class="jarvis-video-bg__row {{ justify_class }}">
-      <div class="jarvis-video-bg__card {{ box_background != 'none' ? 'jarvis-bg--' ~ box_background : 'jarvis-video-bg__card--bare' }}">
+      <div class="jarvis-video-bg__card {{ box_background != 'none' ? 'jarvis-bg--' ~ box_background : 'jarvis-video-bg__card--bare' }}"{% if on_vars %} style="{{ on_vars }}"{% endif %}>
         {% if box_background != 'none' %}
-          <span class="jarvis-video-bg__card-bg jarvis-bg--{{ box_background }}" style="opacity: {{ box_opacity / 100 }};" aria-hidden="true"></span>
+          <span class="jarvis-video-bg__card-bg jarvis-bg--{{ box_background }}" style="{{ kc ? 'background: ' ~ kc ~ '; ' : '' }}opacity: {{ box_opacity / 100 }};" aria-hidden="true"></span>
         {% endif %}
         <div class="jarvis-video-bg__content">
           {% if title %}<{{ tl }} class="jarvis-video-bg__title">{{ title }}</{{ tl }}>{% endif %}

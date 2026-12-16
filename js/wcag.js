@@ -113,6 +113,17 @@
     return [c[0] + (255 - c[0]) * a, c[1] + (255 - c[1]) * a, c[2] + (255 - c[2]) * a];
   }
 
+  /**
+   * A layer of `colour` at alpha `a` over `c`, per sRGB channel. darken() and
+   * lighten() are this with black and white; custom overlay and card colours
+   * use it directly. Mirrors OverlayAlpha::blend() in jarvis_canvas.
+   */
+  function blend(c, colour, a) {
+    return [0, 1, 2].map(function (i) {
+      return c[i] + (colour[i] - c[i]) * a;
+    });
+  }
+
   var api = {
     NEED: NEED,
     TEXT: TEXT,
@@ -125,7 +136,8 @@
     ratioHex: ratioHex,
     blocks: blocks,
     darken: darken,
-    lighten: lighten
+    lighten: lighten,
+    blend: blend
   };
 
   if (typeof module !== 'undefined' && module.exports) {
