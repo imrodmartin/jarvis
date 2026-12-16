@@ -20,6 +20,16 @@
 {% set bg = background|default('primary') %}
 {% set has_image = image.src is defined and image.src %}
 {% set overlay_opacity = overlay_opacity is defined ? overlay_opacity : 100 %}
+{# Custom overlay colour: white or #212529 text, whichever reads better on it,
+   through the same --jarvis-on vars the jarvis-bg--* classes set. A colour no
+   text can pass on even solid (a mid grey) is dropped for the stock one. #}
+{% set kc = background_color|default('')|jarvis_color %}
+{% set ktext = kc ? kc|jarvis_best_text : '' %}
+{% if kc and null|jarvis_tint(kc, ktext, 1) is null %}
+  {% set kc = '' %}
+{% endif %}
+{% set on = ktext == 'dark' ? '#212529' : '#fff' %}
+{% set on_vars = kc ? '--jarvis-on: ' ~ on ~ '; --jarvis-on-rgb: ' ~ (ktext == 'dark' ? '33, 37, 41' : '255, 255, 255') ~ '; --jarvis-link-hover: ' ~ on ~ ';' : '' %}
 {% set rounded_class = (rounded is defined ? rounded : true) ? 'jarvis-image-overlay--rounded' : '' %}
 {% set mh_class = match_height|default(false) ? 'jarvis-image-overlay--match-height' : '' %}
 <figure class="jarvis-image-overlay jarvis-image-overlay--{{ position }} {{ rounded_class }} {{ mh_class }} {{ space }}">
@@ -30,8 +40,8 @@
     {# jarvis-bg--* on the caption supplies the ADA-safe text colour vars; the
        __bg layer carries the actual (optionally translucent) colour so the text
        above it never fades. #}
-    <figcaption class="jarvis-image-overlay__caption jarvis-bg--{{ bg }}">
-      <span class="jarvis-image-overlay__bg jarvis-bg--{{ bg }}" style="opacity: {{ overlay_opacity / 100 }};" aria-hidden="true"></span>
+    <figcaption class="jarvis-image-overlay__caption jarvis-bg--{{ bg }}"{% if on_vars %} style="{{ on_vars }}"{% endif %}>
+      <span class="jarvis-image-overlay__bg jarvis-bg--{{ bg }}" style="{{ kc ? 'background: ' ~ kc ~ '; ' : '' }}opacity: {{ overlay_opacity / 100 }};" aria-hidden="true"></span>
       {% if heading %}<{{ hl }} class="jarvis-image-overlay__heading">{{ heading }}</{{ hl }}>{% endif %}
       {% if text %}<span class="jarvis-image-overlay__text">{{ text }}</span>{% endif %}
     </figcaption>

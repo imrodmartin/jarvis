@@ -1852,10 +1852,12 @@ slots:
               <tr><td class="prop"><span class="pname">cta_href</span></td><td><span class="ptype">uri</span></td><td><span class="pdef pdef--none">—</span></td><td class="desc-cell">Button destination.</td></tr>
               <tr><td class="prop"><span class="pname">image</span></td><td><span class="ptype">image</span></td><td><span class="pdef pdef--none">—</span></td><td class="desc-cell">Background image.</td></tr>
               <tr><td class="prop"><span class="pname">overlay</span></td><td><span class="ptype">integer</span></td><td><span class="pdef">40</span></td><td class="desc-cell">Overlay opacity (%) over the image. This is a <em>floor</em> — see the note below.</td></tr>
+              <tr><td class="prop"><span class="pname">overlay_color</span></td><td><span class="ptype">color</span></td><td><span class="pdef">—</span></td><td class="desc-cell">Any colour for the overlay (Brand Kit or free pick). Empty = black (white under dark text). Its opacity is still raised to keep the text at WCAG AA; a colour that cannot pass at any opacity with either text colour falls back to black / white, and one that only fails with the chosen text flips the text.</td></tr>
               <tr><td class="prop"><span class="pname">align</span></td><td><span class="ptype">enum</span></td><td><span class="pdef">center</span></td><td class="desc-cell">Text alignment.<span class="enum-list"><span class="enum">start</span> left<span class="enum enum--def">center</span><span class="enum">end</span> right</span></td></tr>
               <tr><td class="prop"><span class="pname">text_color</span></td><td><span class="ptype">enum</span></td><td><span class="pdef">light</span></td><td class="desc-cell"><code>light</code> (white) or <code>dark</code> (brand blue).</td></tr>
               <tr><td class="prop"><span class="pname">box_background</span></td><td><span class="ptype">enum</span></td><td><span class="pdef">none</span></td><td class="desc-cell">Card behind the text, so the photo can stay bright.<span class="enum-list"><span class="enum enum--def">none</span><span class="enum">dark</span> white text<span class="enum">light</span> black text</span>With a card on, <code>overlay</code> is used exactly as set (0 = untouched photo) and the card decides the text color, so <code>text_color</code> is ignored.</td></tr>
               <tr><td class="prop"><span class="pname">box_opacity</span></td><td><span class="ptype">integer</span></td><td><span class="pdef">85</span></td><td class="desc-cell">Card opacity (%). The text on it stays fully opaque. A <em>floor</em>: raised automatically when the photo behind the card needs more to keep the text at WCAG AA.</td></tr>
+              <tr><td class="prop"><span class="pname">box_color</span></td><td><span class="ptype">color</span></td><td><span class="pdef">—</span></td><td class="desc-cell">Any colour for the text card while it is on; overrides <code>box_background</code>. The text becomes white or #212529, whichever reads better on it. A colour no text passes on even when solid (a mid grey) is dropped for the stock card.</td></tr>
             </tbody>
           </table></div>
           <div class="note note--tip"><span class="note__icon">✓</span><div><b>Automatic contrast:</b> your <code>overlay</code> value is a minimum. If the text would fail the accessibility contrast test against the image, Jarvis samples the image on the server and raises the overlay until it passes — so text stays readable on any photo, from the very first paint and with JavaScript switched off.</div></div>
@@ -1915,6 +1917,12 @@ props:
       default: 40
       examples:
         - 40
+    overlay_color:
+      title: &#x27;Overlay color&#x27;
+      description: &#x27;Any color for the overlay. Leave empty for black (white under dark text). Its opacity is still raised automatically to keep the text at WCAG AA; a color that cannot reach AA at any opacity falls back to black or white.&#x27;
+      type: string
+      $ref: &#x27;json-schema-definitions://canvas.module/color&#x27;
+      &#x27;x-canvas-color-picker&#x27;: &#x27;kit-and-free&#x27;
     align:
       title: &#x27;Text alignment&#x27;
       type: string
@@ -1938,6 +1946,37 @@ props:
       default: light
       examples:
         - light
+    # Text card: same idea as Video Background&#x27;s, so the photo can run bright
+    # while the text keeps its contrast. &#x27;none&#x27; is a sentinel — Canvas never
+    # lists a component whose enum has an empty value. Only black and white
+    # cards, because they are the two colours OverlayAlpha can solve for.
+    box_background:
+      title: &#x27;Text card color&#x27;
+      description: &#x27;Puts a card behind the text so the photo can stay bright. With a card on, the overlay opacity above is used exactly as set (0 = untouched photo) and the text color follows the card.&#x27;
+      type: string
+      enum: [none, dark, light]
+      &#x27;meta:enum&#x27;:
+        none: &#x27;None (text straight on the image)&#x27;
+        dark: &#x27;Dark card, white text&#x27;
+        light: &#x27;Light card, black text&#x27;
+      default: none
+      examples:
+        - none
+    box_color:
+      title: &#x27;Text card custom color&#x27;
+      description: &#x27;Any color for the text card; overrides the dark/light choice above while the card is on. The text switches to white or near-black, whichever reads better on it.&#x27;
+      type: string
+      $ref: &#x27;json-schema-definitions://canvas.module/color&#x27;
+      &#x27;x-canvas-color-picker&#x27;: &#x27;kit-and-free&#x27;
+    box_opacity:
+      title: &#x27;Text card opacity (%)&#x27;
+      description: &#x27;Opacity of the card only; the text on it stays fully opaque. Raised automatically when the photo behind it needs more to keep the text at WCAG AA.&#x27;
+      type: integer
+      minimum: 0
+      maximum: 100
+      default: 85
+      examples:
+        - 85
     padding:
       title: Padding
       type: string
@@ -1983,43 +2022,110 @@ props:
     vertical_padding:
       title: &#x27;Vertical padding (30px)&#x27;
       type: boolean
-      default: false</code></pre></div>
+      default: false
+</code></pre></div>
 <div class="srcfile"><div class="srcfile__name">hero.twig</div><pre class="code"><code>{#
 /**
  * @file
  * Jarvis hero banner SDC.
  */
 #}
-{% import &#x27;@jarvis/jarvis-spacing.html.twig&#x27; as jarvis %}
-{% set space = jarvis.classes(padding|default(&#x27;none&#x27;), padding_size|default(&#x27;medium&#x27;), margin|default(&#x27;none&#x27;), margin_size|default(&#x27;medium&#x27;), (vertical_padding is defined ? vertical_padding : false)) %}
+{% import &#x27;@jarvis/jarvis-url.html.twig&#x27; as safe %}
+{% set cta_href = safe.url(cta_href|default(&#x27;&#x27;)) %}
+{% set space = include(&#x27;@jarvis/jarvis-spacing.html.twig&#x27;) %}
 {% set align = align|default(&#x27;center&#x27;) %}
 {% set align_class = { start: &#x27;text-start&#x27;, center: &#x27;text-center&#x27;, end: &#x27;text-end&#x27; }[align] %}
 {% set justify_class = { start: &#x27;justify-content-start&#x27;, center: &#x27;justify-content-center&#x27;, end: &#x27;justify-content-end&#x27; }[align] %}
 {% set has_image = image.src is defined and image.src %}
-{% set text_color = text_color|default(&#x27;light&#x27;) %}
+{# Text card (box_background). The card decides the text colour — a dark card
+   under dark text would be unreadable — so text_color is ignored while it is
+   on. #}
+{% set card = box_background|default(&#x27;none&#x27;) %}
+{% set has_card = card in [&#x27;dark&#x27;, &#x27;light&#x27;] %}
+{# Custom colours (Canvas colour props, or a plain string outside Canvas),
+   normalised to rgb() or &#x27;&#x27;. A card colour that cannot carry either text
+   colour even when solid (a mid grey) is dropped for the stock card, so the
+   WCAG AA guarantee never depends on what was picked. #}
+{% set oc = overlay_color|default(&#x27;&#x27;)|jarvis_color %}
+{% set kc = has_card ? box_color|default(&#x27;&#x27;)|jarvis_color : &#x27;&#x27; %}
+{% set ktext = kc ? kc|jarvis_best_text : &#x27;&#x27; %}
+{% if kc and null|jarvis_tint(kc, ktext, 1) is null %}
+  {% set kc = &#x27;&#x27; %}
+{% endif %}
+{# The card decides the text colour — a dark card under dark text would be
+   unreadable — so text_color is ignored while it is on. A custom card picks
+   whichever of white and #212529 contrasts more with it. #}
+{% set text_color = kc ? ktext : (has_card ? (card == &#x27;light&#x27; ? &#x27;dark&#x27; : &#x27;light&#x27;) : text_color|default(&#x27;light&#x27;)) %}
+{# Read before the |default below: that filter turns an explicit 0 into 40,
+   which is harmless when the overlay is auto-raised anyway but would stop a
+   carded hero from ever showing the untouched photo. #}
+{% set overlay_exact = (overlay is defined and overlay is not null and overlay is not same as(&#x27;&#x27;)) ? overlay / 100 : 0.4 %}
+{% set overlay = overlay|default(40) %}
+{# Custom overlay colour, no card: solve that colour&#x27;s opacity over the photo
+   for the chosen text. If it can never pass with that text, try the other
+   text colour; if it cannot pass with either, `tint` stays null and the stock
+   black / white overlay below takes over. #}
+{% set tint = null %}
+{% if has_image and oc and not has_card %}
+  {% set tint = image.src|jarvis_tint(oc, text_color, overlay / 100) %}
+  {% if tint is null %}
+    {% set flip = text_color == &#x27;dark&#x27; ? &#x27;light&#x27; : &#x27;dark&#x27; %}
+    {% set tint = image.src|jarvis_tint(oc, flip, overlay / 100) %}
+    {% if tint is not null %}{% set text_color = flip %}{% endif %}
+  {% endif %}
+{% endif %}
 {# Light text gets a black overlay, dark text a white one — the same split the
    column components use. Dark text used to force the overlay to 0 and sit on
    the bare photo, which is unreadable over a dark image. #}
-{% set overlay = overlay|default(40) %}
 {% set overlay_light = text_color == &#x27;dark&#x27; %}
-&lt;section class=&quot;jarvis-hero jarvis-hero--text-{{ text_color }} position-relative d-flex align-items-center {{ align_class }} {{ space }}&quot;{% if has_image %} style=&quot;background-image: url(&#x27;{{ image.src }}&#x27;);&quot;{% endif %}&gt;
+{% if has_card %}
+  {% set box_floor = (box_opacity is defined and box_opacity is not null and box_opacity is not same as(&#x27;&#x27;)) ? box_opacity / 100 : 0.85 %}
+  {% if kc or oc %}
+    {# Either layer is a custom colour, so the two no longer compose as one
+       colour: solve the card&#x27;s opacity over the photo with the overlay, at
+       the author&#x27;s exact value, underneath it. Always reachable here: the
+       card colour was checked solid above, and the stock card is black or
+       white. #}
+    {% set box_alpha = (has_image ? image.src : null)|jarvis_tint(kc ?: (overlay_light ? &#x27;#fff&#x27; : &#x27;#000&#x27;), text_color, box_floor, oc ?: (overlay_light ? &#x27;#fff&#x27; : &#x27;#000&#x27;), overlay_exact) %}
+  {% else %}
+    {# With a card the text never touches the bare photo, so the image overlay
+       is the author&#x27;s exact value and the WCAG AA guarantee moves to the
+       card. `need` is the total black (or white) the photo needs under the
+       text. The overlay already supplies some of it and the two layers are
+       the same colour, so they compose as 1 - (1 - overlay)(1 - card): the
+       card only has to cover the remainder. Its slider is a floor, exactly
+       like the overlay&#x27;s is on a hero without a card. #}
+    {% set need = has_image ? image.src|jarvis_overlay_alpha(overlay_light, 0) : 0 %}
+    {% set box_need = overlay_exact &gt;= 1 ? 0 : 1 - (1 - need) / (1 - overlay_exact) %}
+    {% set box_alpha = max(box_floor, box_need)|round(2, &#x27;ceil&#x27;) %}
+  {% endif %}
+{% endif %}
+{% set overlay_paint = (tint is not null or (has_card and oc)) ? oc : &#x27;&#x27; %}
+&lt;section class=&quot;jarvis-hero jarvis-hero--text-{{ text_color }}{{ has_card ? &#x27; jarvis-hero--card&#x27; : &#x27;&#x27; }} position-relative d-flex align-items-center {{ align_class }} {{ space }}&quot;{% if has_image %} style=&quot;background-image: url(&#x27;{{ image.src }}&#x27;);&quot;{% endif %}&gt;
   {% if has_image %}
-    {# opacity is the author&#x27;s floor; jarvis_overlay_alpha samples the image
-       server-side and raises it until the text clears WCAG AA, so the value is
-       already right on first paint. #}
-    &lt;div class=&quot;jarvis-hero__overlay{{ overlay_light ? &#x27; jarvis-bg__overlay--light&#x27; : &#x27;&#x27; }}&quot; style=&quot;opacity: {{ image.src|jarvis_overlay_alpha(overlay_light, overlay / 100) }};&quot; aria-hidden=&quot;true&quot;&gt;&lt;/div&gt;
+    {# No card: opacity is the author&#x27;s floor; jarvis_overlay_alpha samples the
+       image server-side and raises it until the text clears WCAG AA, so the
+       value is already right on first paint. #}
+    &lt;div class=&quot;jarvis-bg__overlay{{ overlay_light ? &#x27; jarvis-bg__overlay--light&#x27; : &#x27;&#x27; }}&quot; style=&quot;{{ overlay_paint ? &#x27;background-color: &#x27; ~ overlay_paint ~ &#x27;; &#x27; : &#x27;&#x27; }}opacity: {{ has_card ? overlay_exact : (tint ?? image.src|jarvis_overlay_alpha(overlay_light, overlay / 100)) }};&quot; aria-hidden=&quot;true&quot;&gt;&lt;/div&gt;
   {% endif %}
   &lt;div class=&quot;container position-relative jarvis-hero__inner py-5&quot;&gt;
     &lt;div class=&quot;row {{ justify_class }}&quot;&gt;
       &lt;div class=&quot;jarvis-hero__content&quot;&gt;
+        {# Colour layer behind the text, so its opacity never fades the text
+           (same split as video-background and image-overlay). #}
+        {% if has_card %}&lt;span class=&quot;jarvis-hero__card-bg&quot; style=&quot;{{ kc ? &#x27;background-color: &#x27; ~ kc ~ &#x27;; &#x27; : &#x27;&#x27; }}opacity: {{ box_alpha }};&quot; aria-hidden=&quot;true&quot;&gt;&lt;/span&gt;{% endif %}
         {% set h = heading_level|default(&#x27;h1&#x27;) %}
-        {% if heading %}&lt;{{ h }} class=&quot;jarvis-hero__heading display-3 fw-bold mb-3&quot;&gt;{{ heading }}&lt;/{{ h }}&gt;{% endif %}
+        {# No display-* class: it pins one size regardless of {{ h }}, so the
+           heading_level prop changed the tag but never the size. Sizing lives
+           in hero.css, keyed off the tag. #}
+        {% if heading %}&lt;{{ h }} class=&quot;jarvis-hero__heading fw-bold mb-3&quot;&gt;{{ heading }}&lt;/{{ h }}&gt;{% endif %}
         {% if subheading %}&lt;p class=&quot;jarvis-hero__subheading lead mb-4&quot;&gt;{{ subheading }}&lt;/p&gt;{% endif %}
         {% if cta_text and cta_href %}&lt;a href=&quot;{{ cta_href }}&quot; class=&quot;btn btn-primary btn-lg&quot;&gt;{{ cta_text }}&lt;/a&gt;{% endif %}
       &lt;/div&gt;
     &lt;/div&gt;
   &lt;/div&gt;
-&lt;/section&gt;</code></pre></div>
+&lt;/section&gt;
+</code></pre></div>
 <div class="srcfile"><div class="srcfile__name">hero.css</div><pre class="code"><code>.jarvis-hero {
   /* Fixed min-height, NOT vh: Canvas renders in an auto-height preview iframe
      where viewport units feed back into the iframe height and break scrolling. */
@@ -3548,6 +3654,7 @@ props:
               <tr><td class="prop"><span class="pname">position</span></td><td><span class="ptype">enum</span></td><td><span class="pdef">left</span></td><td class="desc-cell">Which lower corner the card sits in.<span class="enum-list"><span class="enum enum--def">left</span><span class="enum">right</span></span></td></tr>
               <tr><td class="prop"><span class="pname">background</span></td><td><span class="ptype">enum</span></td><td><span class="pdef">primary</span></td><td class="desc-cell">Card colour. Reuses the theme's <code>jarvis-bg--*</code> classes, so each choice brings its own ADA-safe text colour.<span class="enum-list"><span class="enum enum--def">primary</span><span class="enum">secondary</span><span class="enum">bg1</span><span class="enum">bg2</span><span class="enum">dark</span><span class="enum">light</span></span></td></tr>
               <tr><td class="prop"><span class="pname">overlay_opacity</span></td><td><span class="ptype">int 0–100</span></td><td><span class="pdef">100</span></td><td class="desc-cell">Opacity of the coloured card. <b>The text on top stays fully opaque</b> — only the panel behind it fades, so readability holds even at low values.</td></tr>
+              <tr><td class="prop"><span class="pname">background_color</span></td><td><span class="ptype">color</span></td><td><span class="pdef">—</span></td><td class="desc-cell">Any colour for the caption card; overrides <code>background</code>. The text becomes white or #212529, whichever reads better.</td></tr>
               <tr><td class="prop"><span class="pname">rounded</span></td><td><span class="ptype">boolean</span></td><td><span class="pdef">true</span></td><td class="desc-cell">Rounded corners on the image.</td></tr>
               <tr><td class="prop"><span class="pname">match_height</span></td><td><span class="ptype">boolean</span></td><td><span class="pdef">false</span></td><td class="desc-cell">In a 2- or 3-column layout, stretch to the height of the tallest column (crops to fill).</td></tr>
             </tbody>
@@ -3558,7 +3665,7 @@ props:
 <div class="srcfile"><div class="srcfile__name">image-overlay.component.yml</div><pre class="code"><code>$schema: https://git.drupalcode.org/project/drupal/-/raw/HEAD/core/assets/schemas/v1/metadata.schema.json
 name: &#x27;Image Overlay&#x27;
 status: stable
-description: &#x27;An image with a coloured text card overlaid in the lower corner (left or right).&#x27;
+description: &#x27;An image with a colored text card overlaid in the lower corner (left or right).&#x27;
 category: Jarvis
 props:
   type: object
@@ -3617,7 +3724,7 @@ props:
         right: &#x27;Lower right&#x27;
       default: left
     background:
-      title: &#x27;Overlay colour&#x27;
+      title: &#x27;Overlay color&#x27;
       # Reuses the theme&#x27;s jarvis-bg--* classes (background + ADA-safe text vars).
       type: string
       enum: [primary, secondary, bg1, bg2, dark, light]
@@ -3629,9 +3736,15 @@ props:
         dark: &#x27;Dark (#1a1a1a)&#x27;
         light: &#x27;Light (#f5f5f5)&#x27;
       default: primary
+    background_color:
+      title: &#x27;Overlay custom color&#x27;
+      description: &#x27;Any color for the text overlay; overrides the overlay color above. The text switches to white or near-black, whichever reads better on it.&#x27;
+      type: string
+      $ref: &#x27;json-schema-definitions://canvas.module/color&#x27;
+      &#x27;x-canvas-color-picker&#x27;: &#x27;kit-and-free&#x27;
     overlay_opacity:
       title: &#x27;Overlay opacity (%)&#x27;
-      description: &#x27;Opacity of the coloured card behind the text. Text stays fully opaque.&#x27;
+      description: &#x27;Opacity of the colored card behind the text. Text stays fully opaque.&#x27;
       type: integer
       minimum: 0
       maximum: 100
@@ -3692,7 +3805,8 @@ props:
     vertical_padding:
       title: &#x27;Vertical padding (30px)&#x27;
       type: boolean
-      default: false</code></pre></div>
+      default: false
+</code></pre></div>
 <div class="srcfile"><div class="srcfile__name">image-overlay.twig</div><pre class="code"><code>{#
 /**
  * @file
@@ -3710,12 +3824,21 @@ props:
    it has text; else the media item&#x27;s alt. #}
 {% set img_alt = decorative|default(false) ? &#x27;&#x27; : (alt_override|default(false) and alt_text|default(&#x27;&#x27;)|trim ? alt_text|trim : image.alt|default(&#x27;&#x27;)) %}
 {% set hl = heading_level|default(&#x27;h3&#x27;) %}
-{% import &#x27;@jarvis/jarvis-spacing.html.twig&#x27; as jarvis %}
-{% set space = jarvis.classes(padding|default(&#x27;none&#x27;), padding_size|default(&#x27;medium&#x27;), margin|default(&#x27;none&#x27;), margin_size|default(&#x27;medium&#x27;), (vertical_padding is defined ? vertical_padding : false)) %}
+{% set space = include(&#x27;@jarvis/jarvis-spacing.html.twig&#x27;) %}
 {% set position = position|default(&#x27;left&#x27;) %}
 {% set bg = background|default(&#x27;primary&#x27;) %}
 {% set has_image = image.src is defined and image.src %}
 {% set overlay_opacity = overlay_opacity is defined ? overlay_opacity : 100 %}
+{# Custom overlay colour: white or #212529 text, whichever reads better on it,
+   through the same --jarvis-on vars the jarvis-bg--* classes set. A colour no
+   text can pass on even solid (a mid grey) is dropped for the stock one. #}
+{% set kc = background_color|default(&#x27;&#x27;)|jarvis_color %}
+{% set ktext = kc ? kc|jarvis_best_text : &#x27;&#x27; %}
+{% if kc and null|jarvis_tint(kc, ktext, 1) is null %}
+  {% set kc = &#x27;&#x27; %}
+{% endif %}
+{% set on = ktext == &#x27;dark&#x27; ? &#x27;#212529&#x27; : &#x27;#fff&#x27; %}
+{% set on_vars = kc ? &#x27;--jarvis-on: &#x27; ~ on ~ &#x27;; --jarvis-on-rgb: &#x27; ~ (ktext == &#x27;dark&#x27; ? &#x27;33, 37, 41&#x27; : &#x27;255, 255, 255&#x27;) ~ &#x27;; --jarvis-link-hover: &#x27; ~ on ~ &#x27;;&#x27; : &#x27;&#x27; %}
 {% set rounded_class = (rounded is defined ? rounded : true) ? &#x27;jarvis-image-overlay--rounded&#x27; : &#x27;&#x27; %}
 {% set mh_class = match_height|default(false) ? &#x27;jarvis-image-overlay--match-height&#x27; : &#x27;&#x27; %}
 &lt;figure class=&quot;jarvis-image-overlay jarvis-image-overlay--{{ position }} {{ rounded_class }} {{ mh_class }} {{ space }}&quot;&gt;
@@ -3726,13 +3849,14 @@ props:
     {# jarvis-bg--* on the caption supplies the ADA-safe text colour vars; the
        __bg layer carries the actual (optionally translucent) colour so the text
        above it never fades. #}
-    &lt;figcaption class=&quot;jarvis-image-overlay__caption jarvis-bg--{{ bg }}&quot;&gt;
-      &lt;span class=&quot;jarvis-image-overlay__bg jarvis-bg--{{ bg }}&quot; style=&quot;opacity: {{ overlay_opacity / 100 }};&quot; aria-hidden=&quot;true&quot;&gt;&lt;/span&gt;
+    &lt;figcaption class=&quot;jarvis-image-overlay__caption jarvis-bg--{{ bg }}&quot;{% if on_vars %} style=&quot;{{ on_vars }}&quot;{% endif %}&gt;
+      &lt;span class=&quot;jarvis-image-overlay__bg jarvis-bg--{{ bg }}&quot; style=&quot;{{ kc ? &#x27;background: &#x27; ~ kc ~ &#x27;; &#x27; : &#x27;&#x27; }}opacity: {{ overlay_opacity / 100 }};&quot; aria-hidden=&quot;true&quot;&gt;&lt;/span&gt;
       {% if heading %}&lt;{{ hl }} class=&quot;jarvis-image-overlay__heading&quot;&gt;{{ heading }}&lt;/{{ hl }}&gt;{% endif %}
       {% if text %}&lt;span class=&quot;jarvis-image-overlay__text&quot;&gt;{{ text }}&lt;/span&gt;{% endif %}
     &lt;/figcaption&gt;
   {% endif %}
-&lt;/figure&gt;</code></pre></div>
+&lt;/figure&gt;
+</code></pre></div>
 <div class="srcfile"><div class="srcfile__name">image-overlay.css</div><pre class="code"><code>.jarvis-image-overlay {
   position: relative;
   display: block;
@@ -4923,10 +5047,12 @@ props:
             <tbody>
               <tr><td class="prop"><span class="pname">video</span></td><td><span class="ptype">media</span></td><td><span class="pdef pdef--none">—</span></td><td class="desc-cell">The background footage — pick or upload it with the media manager.</td></tr>
               <tr><td class="prop"><span class="pname">height</span></td><td><span class="ptype">enum</span></td><td><span class="pdef">medium</span></td><td class="desc-cell">Band height.<span class="opts"><code>small</code> 320px · <code>medium</code> 480px · <code>large</code> 640px</span></td></tr>
-              <tr><td class="prop"><span class="pname">overlay</span></td><td><span class="ptype">int 0–100</span></td><td><span class="pdef">30</span></td><td class="desc-cell">Dims the video behind the text. <code>0</code> = untouched footage, <code>100</code> = solid black.</td></tr>
+              <tr><td class="prop"><span class="pname">overlay</span></td><td><span class="ptype">int 0–100</span></td><td><span class="pdef">30</span></td><td class="desc-cell">Dims the video behind the text. <code>0</code> = untouched footage, <code>100</code> = solid dimming colour.</td></tr>
+              <tr><td class="prop"><span class="pname">overlay_color</span></td><td><span class="ptype">color</span></td><td><span class="pdef">—</span></td><td class="desc-cell">Any colour for the dimming layer. Empty = black.</td></tr>
               <tr><td class="prop"><span class="pname">align</span></td><td><span class="ptype">enum</span></td><td><span class="pdef">left</span></td><td class="desc-cell">Where the text card sits.<span class="enum-list"><span class="enum enum--def">left</span><span class="enum">center</span><span class="enum">right</span></span></td></tr>
               <tr><td class="prop"><span class="pname">box_background</span></td><td><span class="ptype">enum</span></td><td><span class="pdef">dark</span></td><td class="desc-cell">Text card colour — reuses the <code>jarvis-bg--*</code> classes, each with its own ADA-safe text colour. <code>none</code> puts the text straight on the video.<span class="enum-list"><span class="enum enum--def">dark</span><span class="enum">light</span><span class="enum">primary</span><span class="enum">secondary</span><span class="enum">bg1</span><span class="enum">bg2</span><span class="enum">none</span></span></td></tr>
               <tr><td class="prop"><span class="pname">box_opacity</span></td><td><span class="ptype">int 0–100</span></td><td><span class="pdef">85</span></td><td class="desc-cell">Opacity of the coloured card only — <b>the text on top stays fully opaque</b>.</td></tr>
+              <tr><td class="prop"><span class="pname">box_color</span></td><td><span class="ptype">color</span></td><td><span class="pdef">—</span></td><td class="desc-cell">Any colour for the text card; overrides <code>box_background</code> while the card is on. The text becomes white or #212529, whichever reads better. The editor badge scores the text against the worst frame any video could show; the live site does not raise these values for you.</td></tr>
               <tr><td class="prop"><span class="pname">title</span></td><td><span class="ptype">string</span></td><td><span class="pdef pdef--none">—</span></td><td class="desc-cell">The headline in the card.</td></tr>
               <tr><td class="prop"><span class="pname">title_level</span></td><td><span class="ptype">enum</span></td><td><span class="pdef">h2</span></td><td class="desc-cell">Heading level. Use <code>h1</code> only once per page.<span class="enum-list"><span class="enum">h1</span><span class="enum enum--def">h2</span><span class="enum">h3</span><span class="enum">h4</span></span></td></tr>
               <tr><td class="prop"><span class="pname">body</span></td><td><span class="ptype">string</span></td><td><span class="pdef pdef--none">—</span></td><td class="desc-cell">Paragraph under the title.</td></tr>
@@ -4939,7 +5065,7 @@ props:
 <div class="srcfile"><div class="srcfile__name">video-background.component.yml</div><pre class="code"><code>$schema: https://git.drupalcode.org/project/drupal/-/raw/HEAD/core/assets/schemas/v1/metadata.schema.json
 name: &#x27;Video Background&#x27;
 status: stable
-description: &#x27;Full-width band with an uploaded video playing behind a text card (left, centre or right). The video has its own opacity/dimming slider.&#x27;
+description: &#x27;Full-width band with an uploaded video playing behind a text card (left, center or right). The video has its own opacity/dimming slider.&#x27;
 category: Jarvis
 libraryOverrides:
   dependencies:
@@ -4965,26 +5091,32 @@ props:
         - medium
     overlay:
       title: &#x27;Background dimming (%)&#x27;
-      description: &#x27;Darkens the video behind the text. 0 = untouched video, 100 = solid black.&#x27;
+      description: &#x27;Dims the video behind the text. 0 = untouched video, 100 = solid dimming color (black unless you pick one below).&#x27;
       type: integer
       minimum: 0
       maximum: 100
       default: 30
       examples:
         - 30
+    overlay_color:
+      title: &#x27;Background dimming color&#x27;
+      description: &#x27;Any color for the dimming layer. Leave empty for black.&#x27;
+      type: string
+      $ref: &#x27;json-schema-definitions://canvas.module/color&#x27;
+      &#x27;x-canvas-color-picker&#x27;: &#x27;kit-and-free&#x27;
     align:
       title: &#x27;Text card position&#x27;
       type: string
       enum: [left, center, right]
       &#x27;meta:enum&#x27;:
         left: Left
-        center: Centre
+        center: Center
         right: Right
       default: left
       examples:
         - left
     box_background:
-      title: &#x27;Text card colour&#x27;
+      title: &#x27;Text card color&#x27;
       # Reuses the theme&#x27;s jarvis-bg--* classes (background + ADA-safe text vars).
       type: string
       enum: [dark, light, primary, secondary, bg1, bg2, none]
@@ -4999,9 +5131,15 @@ props:
       default: dark
       examples:
         - dark
+    box_color:
+      title: &#x27;Text card custom color&#x27;
+      description: &#x27;Any color for the text card; overrides the card color above while the card is on. The text switches to white or near-black, whichever reads better on it.&#x27;
+      type: string
+      $ref: &#x27;json-schema-definitions://canvas.module/color&#x27;
+      &#x27;x-canvas-color-picker&#x27;: &#x27;kit-and-free&#x27;
     box_opacity:
       title: &#x27;Text card opacity (%)&#x27;
-      description: &#x27;Opacity of the coloured card only. The text on top of it stays fully opaque.&#x27;
+      description: &#x27;Opacity of the colored card only. The text on top of it stays fully opaque.&#x27;
       type: integer
       minimum: 0
       maximum: 100
@@ -5012,7 +5150,7 @@ props:
       title: Title
       type: string
       examples:
-        - &#x27;Find your place at Governors State&#x27;
+        - &#x27;Testing the Video Background&#x27;
     title_level:
       title: &#x27;Title level&#x27;
       description: &#x27;Use H1 only once per page.&#x27;
@@ -5030,13 +5168,13 @@ props:
       title: Body
       type: string
       examples:
-        - &#x27;A diverse and supportive community helps you gain the knowledge, skills and confidence to achieve your goals and succeed.&#x27;
+        - &#x27;A wonderful component that adds flair to your website&#x27;
     heading:
       title: &#x27;Heading (smaller text)&#x27;
       description: &#x27;A short bold line under the body copy.&#x27;
       type: string
       examples:
-        - &#x27;We Are GovState!&#x27;
+        - &#x27;Try it today!&#x27;
     button_text:
       title: &#x27;Button text&#x27;
       type: string
@@ -5094,7 +5232,8 @@ props:
     vertical_padding:
       title: &#x27;Vertical padding (30px)&#x27;
       type: boolean
-      default: false</code></pre></div>
+      default: false
+</code></pre></div>
 <div class="srcfile"><div class="srcfile__name">video-background.twig</div><pre class="code"><code>{#
 /**
  * @file
@@ -5104,14 +5243,27 @@ props:
  * is painted by a separate __bg layer so box_opacity never fades the text.
  */
 #}
-{% import &#x27;@jarvis/jarvis-spacing.html.twig&#x27; as jarvis %}
-{% set space = jarvis.classes(padding|default(&#x27;none&#x27;), padding_size|default(&#x27;medium&#x27;), margin|default(&#x27;none&#x27;), margin_size|default(&#x27;medium&#x27;), (vertical_padding is defined ? vertical_padding : false)) %}
+{% import &#x27;@jarvis/jarvis-url.html.twig&#x27; as safe %}
+{% set button_href = safe.url(button_href|default(&#x27;&#x27;)) %}
+{% set space = include(&#x27;@jarvis/jarvis-spacing.html.twig&#x27;) %}
 {% set align = align|default(&#x27;left&#x27;) %}
 {% set justify_class = { left: &#x27;justify-content-start&#x27;, center: &#x27;justify-content-center&#x27;, right: &#x27;justify-content-end&#x27; }[align] %}
 {% set height = height|default(&#x27;medium&#x27;) %}
 {% set overlay = overlay is defined ? overlay : 30 %}
 {% set box_background = box_background|default(&#x27;dark&#x27;) %}
 {% set box_opacity = box_opacity is defined ? box_opacity : 85 %}
+{# Custom colours (Canvas colour props), normalised to rgb() or &#x27;&#x27;. A custom
+   card takes white or #212529 text, whichever reads better on it, through the
+   same --jarvis-on vars the stock jarvis-bg--* classes set. A card colour no
+   text can pass on even solid (a mid grey) is dropped for the stock one. #}
+{% set oc = overlay_color|default(&#x27;&#x27;)|jarvis_color %}
+{% set kc = box_background != &#x27;none&#x27; ? box_color|default(&#x27;&#x27;)|jarvis_color : &#x27;&#x27; %}
+{% set ktext = kc ? kc|jarvis_best_text : &#x27;&#x27; %}
+{% if kc and null|jarvis_tint(kc, ktext, 1) is null %}
+  {% set kc = &#x27;&#x27; %}
+{% endif %}
+{% set on = ktext == &#x27;dark&#x27; ? &#x27;#212529&#x27; : &#x27;#fff&#x27; %}
+{% set on_vars = kc ? &#x27;--jarvis-on: &#x27; ~ on ~ &#x27;; --jarvis-on-rgb: &#x27; ~ (ktext == &#x27;dark&#x27; ? &#x27;33, 37, 41&#x27; : &#x27;255, 255, 255&#x27;) ~ &#x27;; --jarvis-link-hover: &#x27; ~ on ~ &#x27;;&#x27; : &#x27;&#x27; %}
 {% set src = video.src is defined ? video.src : &#x27;&#x27; %}
 {% set poster = video.poster is defined ? video.poster : &#x27;&#x27; %}
 {% set tl = title_level|default(&#x27;h2&#x27;) %}
@@ -5125,16 +5277,16 @@ props:
       &lt;source src=&quot;{{ src }}&quot;&gt;
     &lt;/video&gt;
   {% endif %}
-  &lt;div class=&quot;jarvis-video-bg__dim&quot; style=&quot;opacity: {{ overlay / 100 }};&quot; aria-hidden=&quot;true&quot;&gt;&lt;/div&gt;
+  &lt;div class=&quot;jarvis-video-bg__dim&quot; style=&quot;{{ oc ? &#x27;background-color: &#x27; ~ oc ~ &#x27;; &#x27; : &#x27;&#x27; }}opacity: {{ overlay / 100 }};&quot; aria-hidden=&quot;true&quot;&gt;&lt;/div&gt;
   &lt;div class=&quot;container jarvis-video-bg__inner&quot;&gt;
     {# Deliberately NOT a Bootstrap .row: overrides.css has a descendant rule
        (.jarvis-columns .row &gt; *) that zeroes the top padding of every row child,
        which stripped the card&#x27;s padding whenever this sat in a column layout.
        Own flex class, Bootstrap&#x27;s justify-content-* utilities on top. #}
     &lt;div class=&quot;jarvis-video-bg__row {{ justify_class }}&quot;&gt;
-      &lt;div class=&quot;jarvis-video-bg__card {{ box_background != &#x27;none&#x27; ? &#x27;jarvis-bg--&#x27; ~ box_background : &#x27;jarvis-video-bg__card--bare&#x27; }}&quot;&gt;
+      &lt;div class=&quot;jarvis-video-bg__card {{ box_background != &#x27;none&#x27; ? &#x27;jarvis-bg--&#x27; ~ box_background : &#x27;jarvis-video-bg__card--bare&#x27; }}&quot;{% if on_vars %} style=&quot;{{ on_vars }}&quot;{% endif %}&gt;
         {% if box_background != &#x27;none&#x27; %}
-          &lt;span class=&quot;jarvis-video-bg__card-bg jarvis-bg--{{ box_background }}&quot; style=&quot;opacity: {{ box_opacity / 100 }};&quot; aria-hidden=&quot;true&quot;&gt;&lt;/span&gt;
+          &lt;span class=&quot;jarvis-video-bg__card-bg jarvis-bg--{{ box_background }}&quot; style=&quot;{{ kc ? &#x27;background: &#x27; ~ kc ~ &#x27;; &#x27; : &#x27;&#x27; }}opacity: {{ box_opacity / 100 }};&quot; aria-hidden=&quot;true&quot;&gt;&lt;/span&gt;
         {% endif %}
         &lt;div class=&quot;jarvis-video-bg__content&quot;&gt;
           {% if title %}&lt;{{ tl }} class=&quot;jarvis-video-bg__title&quot;&gt;{{ title }}&lt;/{{ tl }}&gt;{% endif %}
@@ -5148,11 +5300,12 @@ props:
     &lt;/div&gt;
   &lt;/div&gt;
   {% if src %}
-    &lt;button type=&quot;button&quot; class=&quot;jarvis-video-bg__toggle&quot; data-jarvis-video-bg-toggle aria-pressed=&quot;false&quot;&gt;
-      &lt;span class=&quot;jarvis-video-bg__toggle-label&quot;&gt;{{ &#x27;Pause background video&#x27;|t }}&lt;/span&gt;
+    &lt;button type=&quot;button&quot; class=&quot;jarvis-video-bg__toggle&quot; data-jarvis-video-bg-toggle data-paused=&quot;false&quot;&gt;
+      &lt;span class=&quot;jarvis-video-bg__toggle-label visually-hidden&quot;&gt;{{ &#x27;Pause background video&#x27;|t }}&lt;/span&gt;
     &lt;/button&gt;
   {% endif %}
-&lt;/section&gt;</code></pre></div>
+&lt;/section&gt;
+</code></pre></div>
 <div class="srcfile"><div class="srcfile__name">video-background.css</div><pre class="code"><code>.jarvis-video-bg {
   position: relative;
   width: 100%;

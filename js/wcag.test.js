@@ -45,4 +45,14 @@ assert.strictEqual(sampled.length, 16);
 assert.deepStrictEqual(sampled[0], [0, 0, 0]);
 assert.deepStrictEqual(sampled[3], [255, 255, 255]);
 
+// blend() is the general layer: black and white must match darken/lighten,
+// and a mid grey must carry neither text colour even solid, which is why the
+// templates drop such a colour for the stock one (OverlayAlpha::solveTint).
+const blend = w.blend;
+const r6 = (c) => c.map((x) => Math.round(x * 1e6));
+assert.deepStrictEqual(r6(blend([200, 180, 150], [0, 0, 0], 0.3)), r6(darken([200, 180, 150], 0.3)));
+assert.deepStrictEqual(r6(blend([40, 40, 60], [255, 255, 255], 0.3)), r6(lighten([40, 40, 60], 0.3)));
+assert.ok(contrast(TEXT, lum(0x77, 0x77, 0x77)) < NEED);
+assert.ok(contrast(DARK_TEXT, lum(0x77, 0x77, 0x77)) < NEED);
+
 console.log('wcag self-check ok');
