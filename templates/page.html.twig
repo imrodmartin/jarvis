@@ -51,8 +51,13 @@
               aria-controls="jarvis-primary-nav" aria-label="{{ 'Toggle main menu'|t }}">
         <span class="jarvis-menu-toggle__bar"></span>
       </button>
+      {# No aria-label here: closed, this div has no role, and a label on a
+         generic div is prohibited. The menu inside already renders its own
+         <nav> landmark, so <nav>/role="navigation" here would nest a duplicate.
+         Bootstrap gives the div role="dialog" only while the drawer is open;
+         nav-branding.js names it from data-jarvis-dialog-label for that time. #}
       <div class="offcanvas-lg offcanvas-end jarvis-primary-nav" tabindex="-1"
-           id="jarvis-primary-nav" aria-label="{{ 'Main menu'|t }}">
+           id="jarvis-primary-nav" data-jarvis-dialog-label="{{ 'Main menu'|t }}">
         <div class="offcanvas-header d-lg-none">
           <button type="button" class="btn-close" data-bs-dismiss="offcanvas"
                   data-bs-target="#jarvis-primary-nav" aria-label="{{ 'Close'|t }}"></button>
