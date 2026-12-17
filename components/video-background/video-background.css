@@ -147,6 +147,44 @@
   content: "\25B6"; /* ▶ play */
 }
 
+/* Side content slot: the text card and the aside card sit at opposite edges
+   (the aside goes first when the text card is set to Right). The aside's own
+   content keeps left-aligned text whatever the text card's alignment. */
+.jarvis-video-bg--split .jarvis-video-bg__row {
+  justify-content: space-between !important;
+  align-items: center;
+  gap: 32px;
+}
+.jarvis-video-bg--split.jarvis-video-bg--right .jarvis-video-bg__aside {
+  order: -1;
+}
+.jarvis-video-bg .jarvis-video-bg__aside {
+  max-width: 420px;
+}
+.jarvis-video-bg .jarvis-video-bg__aside-content {
+  align-items: stretch;
+  text-align: left;
+}
+/* Slot content arrives inside wrapper elements: let it use the card's width. */
+.jarvis-video-bg__aside-content > * {
+  width: 100%;
+}
+/* Tablets and phones: the side card wraps under the text card. */
+@media (max-width: 991.98px) {
+  .jarvis-video-bg--split .jarvis-video-bg__row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 20px;
+  }
+  .jarvis-video-bg--split.jarvis-video-bg--right .jarvis-video-bg__aside {
+    order: 0;
+  }
+  .jarvis-video-bg--split .jarvis-video-bg__card,
+  .jarvis-video-bg--split .jarvis-video-bg__aside {
+    max-width: none;
+  }
+}
+
 @media (max-width: 767.98px) {
   .jarvis-video-bg .jarvis-video-bg__card {
     max-width: none;
