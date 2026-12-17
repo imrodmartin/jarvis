@@ -33,4 +33,19 @@
       });
     }
   };
+
+  // The drawer is only a dialog while open (Bootstrap adds role="dialog" on
+  // show, removes it on hide), so it carries an accessible name only then.
+  Drupal.behaviors.jarvisNavDialogLabel = {
+    attach: function (context) {
+      once('jarvis-nav-dialog-label', '[data-jarvis-dialog-label]', context).forEach(function (el) {
+        el.addEventListener('show.bs.offcanvas', function () {
+          el.setAttribute('aria-label', el.dataset.jarvisDialogLabel);
+        });
+        el.addEventListener('hidden.bs.offcanvas', function () {
+          el.removeAttribute('aria-label');
+        });
+      });
+    }
+  };
 })(Drupal, once);
