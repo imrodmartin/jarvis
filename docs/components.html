@@ -5061,7 +5061,7 @@ props:
               <tr><td class="prop"><span class="pname">title</span></td><td><span class="ptype">string</span></td><td><span class="pdef pdef--none">—</span></td><td class="desc-cell">The headline in the card.</td></tr>
               <tr><td class="prop"><span class="pname">title_level</span></td><td><span class="ptype">enum</span></td><td><span class="pdef">h2</span></td><td class="desc-cell">Heading level. Use <code>h1</code> only once per page.<span class="enum-list"><span class="enum">h1</span><span class="enum enum--def">h2</span><span class="enum">h3</span><span class="enum">h4</span></span></td></tr>
               <tr><td class="prop"><span class="pname">body</span></td><td><span class="ptype">string</span></td><td><span class="pdef pdef--none">—</span></td><td class="desc-cell">Paragraph under the title.</td></tr>
-              <tr><td class="prop"><span class="pname">heading</span></td><td><span class="ptype">string</span></td><td><span class="pdef pdef--none">—</span></td><td class="desc-cell">A short bold line under the body copy — despite the name it's the <em>smallest</em> text in the card, not a second heading.</td></tr>
+              <tr><td class="prop"><span class="pname">heading</span></td><td><span class="ptype">string</span></td><td><span class="pdef pdef--none">—</span></td><td class="desc-cell">A short bold line between the title and the body copy, output as an <code>h2</code>. It is smaller than the title.</td></tr>
               <tr><td class="prop"><span class="pname">button_text</span> / <span class="pname">button_href</span></td><td><span class="ptype">string / uri</span></td><td><span class="pdef pdef--none">—</span></td><td class="desc-cell">The call-to-action button.</td></tr>
             </tbody>
           </table></div>
@@ -5176,7 +5176,7 @@ props:
         - &#x27;A wonderful component that adds flair to your website&#x27;
     heading:
       title: &#x27;Heading (smaller text)&#x27;
-      description: &#x27;A short bold line under the body copy.&#x27;
+      description: &#x27;A short bold line between the title and the body copy, output as an H2.&#x27;
       type: string
       examples:
         - &#x27;Try it today!&#x27;
@@ -5238,6 +5238,10 @@ props:
       title: &#x27;Vertical padding (30px)&#x27;
       type: boolean
       default: false
+slots:
+  aside:
+    title: &#x27;Side content&#x27;
+    description: &#x27;Optional second card on the opposite side of the band from the text card (right of it, or left when the text card is on the right), in the same card color. Stacks under the text card on tablets and phones.&#x27;
 </code></pre></div>
 <div class="srcfile"><div class="srcfile__name">video-background.twig</div><pre class="code"><code>{#
 /**
@@ -5272,7 +5276,18 @@ props:
 {% set src = video.src is defined ? video.src : &#x27;&#x27; %}
 {% set poster = video.poster is defined ? video.poster : &#x27;&#x27; %}
 {% set tl = title_level|default(&#x27;h2&#x27;) %}
-&lt;section class=&quot;jarvis-video-bg jarvis-video-bg--{{ height }} jarvis-video-bg--{{ align }} {{ space }}&quot;&gt;
+{# Optional &#x27;aside&#x27; slot: a second card at the opposite edge, same colour.
+   Canvas passes an unused slot as whitespace, so test what it renders to or an
+   empty card is drawn. In the editor the slot holds markers and stays. #}
+{% set aside = aside is defined ? aside|render : &#x27;&#x27; %}
+{% set has_aside = aside|trim is not empty %}
+{% set card_class = box_background != &#x27;none&#x27; ? &#x27;jarvis-bg--&#x27; ~ box_background : &#x27;jarvis-video-bg__card--bare&#x27; %}
+{% set card_bg %}
+  {% if box_background != &#x27;none&#x27; %}
+    &lt;span class=&quot;jarvis-video-bg__card-bg jarvis-bg--{{ box_background }}&quot; style=&quot;{{ kc ? &#x27;background: &#x27; ~ kc ~ &#x27;; &#x27; : &#x27;&#x27; }}opacity: {{ box_opacity / 100 }};&quot; aria-hidden=&quot;true&quot;&gt;&lt;/span&gt;
+  {% endif %}
+{% endset %}
+&lt;section class=&quot;jarvis-video-bg jarvis-video-bg--{{ height }} jarvis-video-bg--{{ align }}{{ has_aside ? &#x27; jarvis-video-bg--split&#x27; }} {{ space }}&quot;&gt;
   {% if src %}
     {# Decorative background footage: muted + aria-hidden, and kept out of the
        tab order. WCAG 2.2.2 — anything that moves for 5s+ needs a pause
@@ -5289,19 +5304,25 @@ props:
        which stripped the card&#x27;s padding whenever this sat in a column layout.
        Own flex class, Bootstrap&#x27;s justify-content-* utilities on top. #}
     &lt;div class=&quot;jarvis-video-bg__row {{ justify_class }}&quot;&gt;
-      &lt;div class=&quot;jarvis-video-bg__card {{ box_background != &#x27;none&#x27; ? &#x27;jarvis-bg--&#x27; ~ box_background : &#x27;jarvis-video-bg__card--bare&#x27; }}&quot;{% if on_vars %} style=&quot;{{ on_vars }}&quot;{% endif %}&gt;
-        {% if box_background != &#x27;none&#x27; %}
-          &lt;span class=&quot;jarvis-video-bg__card-bg jarvis-bg--{{ box_background }}&quot; style=&quot;{{ kc ? &#x27;background: &#x27; ~ kc ~ &#x27;; &#x27; : &#x27;&#x27; }}opacity: {{ box_opacity / 100 }};&quot; aria-hidden=&quot;true&quot;&gt;&lt;/span&gt;
-        {% endif %}
+      &lt;div class=&quot;jarvis-video-bg__card {{ card_class }}&quot;{% if on_vars %} style=&quot;{{ on_vars }}&quot;{% endif %}&gt;
+        {{ card_bg }}
         &lt;div class=&quot;jarvis-video-bg__content&quot;&gt;
           {% if title %}&lt;{{ tl }} class=&quot;jarvis-video-bg__title&quot;&gt;{{ title }}&lt;/{{ tl }}&gt;{% endif %}
+          {% if heading %}&lt;h2 class=&quot;jarvis-video-bg__heading&quot;&gt;{{ heading }}&lt;/h2&gt;{% endif %}
           {% if body %}&lt;div class=&quot;jarvis-video-bg__body&quot;&gt;{{ body }}&lt;/div&gt;{% endif %}
-          {% if heading %}&lt;p class=&quot;jarvis-video-bg__heading&quot;&gt;{{ heading }}&lt;/p&gt;{% endif %}
           {% if button_text and button_href %}
             &lt;a href=&quot;{{ button_href }}&quot; class=&quot;btn btn-primary jarvis-video-bg__button&quot;&gt;{{ button_text }}&lt;/a&gt;
           {% endif %}
         &lt;/div&gt;
       &lt;/div&gt;
+      {% if has_aside %}
+        &lt;div class=&quot;jarvis-video-bg__card jarvis-video-bg__aside {{ card_class }}&quot;{% if on_vars %} style=&quot;{{ on_vars }}&quot;{% endif %}&gt;
+          {{ card_bg }}
+          &lt;div class=&quot;jarvis-video-bg__content jarvis-video-bg__aside-content&quot;&gt;
+            {{ aside }}
+          &lt;/div&gt;
+        &lt;/div&gt;
+      {% endif %}
     &lt;/div&gt;
   &lt;/div&gt;
   {% if src %}
@@ -5339,7 +5360,6 @@ props:
   height: 100%;
   object-fit: cover;
   z-index: 0;
-  border: 0;
   pointer-events: none;
 }
 /* Dimming layer — the &quot;background opacity&quot; slider paints its opacity inline. */
@@ -5397,10 +5417,14 @@ props:
 
 .jarvis-video-bg__title {
   margin: 0;
-  font-size: 2.5rem;
   font-weight: 700;
   line-height: 1.1;
   color: var(--bs-heading-color, inherit);
+}
+/* Same 1.12 multiplier as hero and cta, applied to the global hN rule in
+   css/overrides.css; the mobile sizes come from the theme settings. */
+.jarvis-video-bg__title {
+  --jarvis-fs-scale: 1.12;
 }
 .jarvis-video-bg__body {
   margin: 0;
@@ -5409,6 +5433,8 @@ props:
 }
 .jarvis-video-bg__heading {
   margin: 0;
+  /* An H2, but on the card: keep the card&#x27;s text color, not the site&#x27;s. */
+  color: inherit;
   font-size: 1.15rem;
   font-weight: 700;
   line-height: 1.25;
@@ -5446,32 +5472,59 @@ props:
   outline: 3px solid #fff;
   outline-offset: 2px;
 }
-/* Label is for screen readers; the glyph is drawn with ::before. */
-.jarvis-video-bg__toggle-label {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
+/* The label is screen-reader text (Bootstrap&#x27;s .visually-hidden, set in the
+   twig); the glyph is drawn with ::before. */
 .jarvis-video-bg__toggle::before {
   content: &quot;\275A\275A&quot;; /* ❚❚ pause */
   font-size: 0.9rem;
   line-height: 1;
 }
-.jarvis-video-bg__toggle[aria-pressed=&quot;true&quot;]::before {
+.jarvis-video-bg__toggle[data-paused=&quot;true&quot;]::before {
   content: &quot;\25B6&quot;; /* ▶ play */
+}
+
+/* Side content slot: the text card and the aside card sit at opposite edges
+   (the aside goes first when the text card is set to Right). The aside&#x27;s own
+   content keeps left-aligned text whatever the text card&#x27;s alignment. */
+.jarvis-video-bg--split .jarvis-video-bg__row {
+  justify-content: space-between !important;
+  align-items: center;
+  gap: 32px;
+}
+.jarvis-video-bg--split.jarvis-video-bg--right .jarvis-video-bg__aside {
+  order: -1;
+}
+.jarvis-video-bg .jarvis-video-bg__aside {
+  max-width: 420px;
+}
+.jarvis-video-bg .jarvis-video-bg__aside-content {
+  align-items: stretch;
+  text-align: left;
+}
+/* Slot content arrives inside wrapper elements: let it use the card&#x27;s width. */
+.jarvis-video-bg__aside-content &gt; * {
+  width: 100%;
+}
+/* Tablets and phones: the side card wraps under the text card. */
+@media (max-width: 991.98px) {
+  .jarvis-video-bg--split .jarvis-video-bg__row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 20px;
+  }
+  .jarvis-video-bg--split.jarvis-video-bg--right .jarvis-video-bg__aside {
+    order: 0;
+  }
+  .jarvis-video-bg--split .jarvis-video-bg__card,
+  .jarvis-video-bg--split .jarvis-video-bg__aside {
+    max-width: none;
+  }
 }
 
 @media (max-width: 767.98px) {
   .jarvis-video-bg .jarvis-video-bg__card {
     max-width: none;
     padding: 24px 20px;
-  }
-  .jarvis-video-bg__title {
-    font-size: 1.9rem;
   }
 }</code></pre></div>
 <div class="srcfile"><div class="srcfile__name">video-background.js</div><pre class="code"><code>/**
@@ -5498,7 +5551,9 @@ props:
         var label = button.querySelector(&#x27;.jarvis-video-bg__toggle-label&#x27;);
 
         function sync(paused) {
-          button.setAttribute(&#x27;aria-pressed&#x27;, paused ? &#x27;true&#x27; : &#x27;false&#x27;);
+          // The label already says what the button will do. aria-pressed on top
+          // of a changing label announced &quot;Play background video, pressed&quot;.
+          button.setAttribute(&#x27;data-paused&#x27;, paused ? &#x27;true&#x27; : &#x27;false&#x27;);
           if (label) {
             label.textContent = paused
               ? Drupal.t(&#x27;Play background video&#x27;)

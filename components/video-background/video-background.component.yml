@@ -107,7 +107,7 @@ props:
         - 'A wonderful component that adds flair to your website'
     heading:
       title: 'Heading (smaller text)'
-      description: 'A short bold line under the body copy.'
+      description: 'A short bold line between the title and the body copy, output as an H2.'
       type: string
       examples:
         - 'Try it today!'

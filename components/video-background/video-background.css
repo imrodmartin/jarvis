@@ -99,6 +99,8 @@
 }
 .jarvis-video-bg__heading {
   margin: 0;
+  /* An H2, but on the card: keep the card's text color, not the site's. */
+  color: inherit;
   font-size: 1.15rem;
   font-weight: 700;
   line-height: 1.25;
