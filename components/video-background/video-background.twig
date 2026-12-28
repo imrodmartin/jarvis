@@ -31,8 +31,11 @@
 {% set src = video.src is defined ? video.src : '' %}
 {% set poster = video.poster is defined ? video.poster : '' %}
 {% set tl = title_level|default('h2') %}
-{# Optional 'aside' slot: a second card at the opposite edge, same colour. #}
-{% set has_aside = aside is defined and aside is not empty %}
+{# Optional 'aside' slot: a second card at the opposite edge, same colour.
+   Canvas passes an unused slot as whitespace, so test what it renders to or an
+   empty card is drawn. In the editor the slot holds markers and stays. #}
+{% set aside = aside is defined ? aside|render : '' %}
+{% set has_aside = aside|trim is not empty %}
 {% set card_class = box_background != 'none' ? 'jarvis-bg--' ~ box_background : 'jarvis-video-bg__card--bare' %}
 {% set card_bg %}
   {% if box_background != 'none' %}
@@ -60,8 +63,8 @@
         {{ card_bg }}
         <div class="jarvis-video-bg__content">
           {% if title %}<{{ tl }} class="jarvis-video-bg__title">{{ title }}</{{ tl }}>{% endif %}
+          {% if heading %}<h2 class="jarvis-video-bg__heading">{{ heading }}</h2>{% endif %}
           {% if body %}<div class="jarvis-video-bg__body">{{ body }}</div>{% endif %}
-          {% if heading %}<p class="jarvis-video-bg__heading">{{ heading }}</p>{% endif %}
           {% if button_text and button_href %}
             <a href="{{ button_href }}" class="btn btn-primary jarvis-video-bg__button">{{ button_text }}</a>
           {% endif %}
