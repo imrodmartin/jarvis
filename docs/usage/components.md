@@ -38,6 +38,7 @@ Left, and overrides it when set to Center or Right.
 - **Hero** — full-width banner: heading, subtext, CTA button, background image
   with automatic overlay contrast.
 - **Card** — image top, left, right, or as background; title, body, link.
+  The photo is cropped around the focal point set on the media item.
 - **Call to Action** — centered overline subtitle, heading, text, button.
 - **Large Call to Action** — eyebrow, large heading, lead text, three
   icon-and-sentence rows, button plus reversed link.

@@ -20,6 +20,11 @@
    heading outline without skipping levels. Visual size stays .h4 regardless. #}
 {% set h = heading_level|default('h3') %}
 {% set has_image = image.src is defined and image.src %}
+{# The card crops its photo in CSS, so the media item's focal point has to be
+   handed over as a position. Empty when the focal point is centered. Only
+   image-top has a fixed shape (16 / 9 in card.css) to center the point in. #}
+{% set focal = has_image ? image.src|jarvis_focal_position(layout == 'image-top' ? 16 / 9 : null) : '' %}
+{% set focal_style = focal ? ' style="object-position: ' ~ focal ~ ';"' : '' %}
 {# ADA (WCAG 2.4.4): a row of identical "Read more" buttons is ambiguous out of
    context, so each one carries its card's title for screen readers. #}
 {% set link_label %}{{ link_text }}{% if title %}<span class="visually-hidden">: {{ title }}</span>{% endif %}{% endset %}
@@ -50,7 +55,7 @@
 {% set btn = has_bg ? 'btn-outline-primary' : 'btn-primary' %}
 {% set base = 'jarvis-card card h-100 jarvis-card--' ~ layout ~ hover_class ~ bg_class ~ ' ' ~ space %}
 {% if layout == 'background' %}
-  <div class="{{ base }}{{ has_bg ? '' : ' jarvis-card--text-' ~ text_color }} position-relative overflow-hidden border-0"{% if has_image %} style="background-image: url('{{ image.src }}');"{% endif %}>
+  <div class="{{ base }}{{ has_bg ? '' : ' jarvis-card--text-' ~ text_color }} position-relative overflow-hidden border-0"{% if has_image %} style="background-image: url('{{ image.src }}');{{ focal ? ' background-position: ' ~ focal ~ ';' : '' }}"{% endif %}>
     {# The author's value is a floor; jarvis_overlay_alpha samples the image
        server-side and raises it to whatever WCAG AA needs. #}
     {% if has_image %}<div class="jarvis-bg__overlay{{ overlay_light ? ' jarvis-bg__overlay--light' : '' }}" style="opacity: {{ image.src|jarvis_overlay_alpha(overlay_light, overlay / 100) }};" aria-hidden="true"></div>{% endif %}
@@ -65,7 +70,7 @@
     <div class="row g-0 {{ layout == 'image-right' ? 'flex-md-row-reverse' : '' }}">
       {% if has_image %}
         <div class="col-md-5">
-          <img src="{{ image.src }}" alt="{{ img_alt }}" class="jarvis-card__img jarvis-card__img--side w-100 h-100">
+          <img src="{{ image.src }}" alt="{{ img_alt }}" class="jarvis-card__img jarvis-card__img--side w-100 h-100"{{ focal_style|raw }}>
         </div>
       {% endif %}
       <div class="{{ has_image ? 'col-md-7' : 'col-12' }}">
@@ -79,7 +84,7 @@
   </div>
 {% else %}
   <div class="{{ base }}">
-    {% if has_image %}<img src="{{ image.src }}" alt="{{ img_alt }}" class="card-img-top jarvis-card__img">{% endif %}
+    {% if has_image %}<img src="{{ image.src }}" alt="{{ img_alt }}" class="card-img-top jarvis-card__img"{{ focal_style|raw }}>{% endif %}
     <div class="card-body">
       {% if title %}<{{ h }} class="card-title h4">{{ title_html }}</{{ h }}>{% endif %}{{ date_line }}
       {% if body %}<div class="card-text">{{ body|raw }}</div>{% endif %}
