@@ -3297,6 +3297,11 @@ props:
    heading outline without skipping levels. Visual size stays .h4 regardless. #}
 {% set h = heading_level|default(&#x27;h3&#x27;) %}
 {% set has_image = image.src is defined and image.src %}
+{# The card crops its photo in CSS, so the media item&#x27;s focal point has to be
+   handed over as a position. Empty when the focal point is centered. Only
+   image-top has a fixed shape (16 / 9 in card.css) to center the point in. #}
+{% set focal = has_image ? image.src|jarvis_focal_position(layout == &#x27;image-top&#x27; ? 16 / 9 : null) : &#x27;&#x27; %}
+{% set focal_style = focal ? &#x27; style=&quot;object-position: &#x27; ~ focal ~ &#x27;;&quot;&#x27; : &#x27;&#x27; %}
 {# ADA (WCAG 2.4.4): a row of identical &quot;Read more&quot; buttons is ambiguous out of
    context, so each one carries its card&#x27;s title for screen readers. #}
 {% set link_label %}{{ link_text }}{% if title %}&lt;span class=&quot;visually-hidden&quot;&gt;: {{ title }}&lt;/span&gt;{% endif %}{% endset %}
@@ -3327,7 +3332,7 @@ props:
 {% set btn = has_bg ? &#x27;btn-outline-primary&#x27; : &#x27;btn-primary&#x27; %}
 {% set base = &#x27;jarvis-card card h-100 jarvis-card--&#x27; ~ layout ~ hover_class ~ bg_class ~ &#x27; &#x27; ~ space %}
 {% if layout == &#x27;background&#x27; %}
-  &lt;div class=&quot;{{ base }}{{ has_bg ? &#x27;&#x27; : &#x27; jarvis-card--text-&#x27; ~ text_color }} position-relative overflow-hidden border-0&quot;{% if has_image %} style=&quot;background-image: url(&#x27;{{ image.src }}&#x27;);&quot;{% endif %}&gt;
+  &lt;div class=&quot;{{ base }}{{ has_bg ? &#x27;&#x27; : &#x27; jarvis-card--text-&#x27; ~ text_color }} position-relative overflow-hidden border-0&quot;{% if has_image %} style=&quot;background-image: url(&#x27;{{ image.src }}&#x27;);{{ focal ? &#x27; background-position: &#x27; ~ focal ~ &#x27;;&#x27; : &#x27;&#x27; }}&quot;{% endif %}&gt;
     {# The author&#x27;s value is a floor; jarvis_overlay_alpha samples the image
        server-side and raises it to whatever WCAG AA needs. #}
     {% if has_image %}&lt;div class=&quot;jarvis-bg__overlay{{ overlay_light ? &#x27; jarvis-bg__overlay--light&#x27; : &#x27;&#x27; }}&quot; style=&quot;opacity: {{ image.src|jarvis_overlay_alpha(overlay_light, overlay / 100) }};&quot; aria-hidden=&quot;true&quot;&gt;&lt;/div&gt;{% endif %}
@@ -3342,7 +3347,7 @@ props:
     &lt;div class=&quot;row g-0 {{ layout == &#x27;image-right&#x27; ? &#x27;flex-md-row-reverse&#x27; : &#x27;&#x27; }}&quot;&gt;
       {% if has_image %}
         &lt;div class=&quot;col-md-5&quot;&gt;
-          &lt;img src=&quot;{{ image.src }}&quot; alt=&quot;{{ img_alt }}&quot; class=&quot;jarvis-card__img jarvis-card__img--side w-100 h-100&quot;&gt;
+          &lt;img src=&quot;{{ image.src }}&quot; alt=&quot;{{ img_alt }}&quot; class=&quot;jarvis-card__img jarvis-card__img--side w-100 h-100&quot;{{ focal_style|raw }}&gt;
         &lt;/div&gt;
       {% endif %}
       &lt;div class=&quot;{{ has_image ? &#x27;col-md-7&#x27; : &#x27;col-12&#x27; }}&quot;&gt;
@@ -3356,7 +3361,7 @@ props:
   &lt;/div&gt;
 {% else %}
   &lt;div class=&quot;{{ base }}&quot;&gt;
-    {% if has_image %}&lt;img src=&quot;{{ image.src }}&quot; alt=&quot;{{ img_alt }}&quot; class=&quot;card-img-top jarvis-card__img&quot;&gt;{% endif %}
+    {% if has_image %}&lt;img src=&quot;{{ image.src }}&quot; alt=&quot;{{ img_alt }}&quot; class=&quot;card-img-top jarvis-card__img&quot;{{ focal_style|raw }}&gt;{% endif %}
     &lt;div class=&quot;card-body&quot;&gt;
       {% if title %}&lt;{{ h }} class=&quot;card-title h4&quot;&gt;{{ title_html }}&lt;/{{ h }}&gt;{% endif %}{{ date_line }}
       {% if body %}&lt;div class=&quot;card-text&quot;&gt;{{ body|raw }}&lt;/div&gt;{% endif %}
