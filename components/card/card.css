@@ -40,10 +40,24 @@
     filter: brightness(0.96);
   }
 }
-/* ponytail: fixed aspect keeps image-top cards even when source images differ in size */
+/* ponytail: fixed aspect keeps image-top cards even when source images differ in size.
+   To change the shape, set --jarvis-card-ratio (for example 4 / 3) in the site's
+   CSS instead of aspect-ratio: the focal point below is centered for that shape. */
 .jarvis-card--image-top .jarvis-card__img {
-  aspect-ratio: 16 / 9;
+  aspect-ratio: var(--jarvis-card-ratio, 16 / 9);
   width: 100%;
+}
+/* Center the focal point in the crop, as far as the photo's edges allow.
+   object-position: 25% does not center the point 25% across, it slides the crop
+   a quarter of the way, so the percentage is worked out from both shapes. The
+   axis that is not cropped has no room to move, so its value has no effect. The
+   0.0001 only avoids dividing by zero when photo and card share a shape. */
+.jarvis-card--image-top .jarvis-card__img[style*="--jarvis-focal-x"] {
+  --jarvis-card-over-x: calc(var(--jarvis-photo-ratio) / (var(--jarvis-card-ratio, 16 / 9)));
+  --jarvis-card-over-y: calc((var(--jarvis-card-ratio, 16 / 9)) / var(--jarvis-photo-ratio));
+  object-position:
+    clamp(0%, (var(--jarvis-focal-x) * var(--jarvis-card-over-x) - 0.5) / max(var(--jarvis-card-over-x) - 1, 0.0001) * 100%, 100%)
+    clamp(0%, (var(--jarvis-focal-y) * var(--jarvis-card-over-y) - 0.5) / max(var(--jarvis-card-over-y) - 1, 0.0001) * 100%, 100%);
 }
 .jarvis-card__img--side {
   min-height: 220px;

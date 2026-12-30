@@ -3298,10 +3298,21 @@ props:
 {% set h = heading_level|default(&#x27;h3&#x27;) %}
 {% set has_image = image.src is defined and image.src %}
 {# The card crops its photo in CSS, so the media item&#x27;s focal point has to be
-   handed over as a position. Empty when the focal point is centered. Only
-   image-top has a fixed shape (16 / 9 in card.css) to center the point in. #}
-{% set focal = has_image ? image.src|jarvis_focal_position(layout == &#x27;image-top&#x27; ? 16 / 9 : null) : &#x27;&#x27; %}
+   handed over. Empty when the focal point is centered. The side and background
+   layouts have no fixed shape, so they get the point as a plain position.
+   Image-top has one, --jarvis-card-ratio, but a site&#x27;s CSS may change it, so
+   card.css does the centering from the numbers passed here. A caller that
+   leaves out the photo&#x27;s size gets the point centered for the default 16 / 9. #}
+{% set focal = has_image ? image.src|jarvis_focal_position : &#x27;&#x27; %}
 {% set focal_style = focal ? &#x27; style=&quot;object-position: &#x27; ~ focal ~ &#x27;;&quot;&#x27; : &#x27;&#x27; %}
+{% if focal and layout == &#x27;image-top&#x27; %}
+  {% if image.width|default(0) &gt; 0 and image.height|default(0) &gt; 0 %}
+    {% set point = focal|replace({&#x27;%&#x27;: &#x27;&#x27;})|split(&#x27; &#x27;) %}
+    {% set focal_style = &#x27; style=&quot;--jarvis-focal-x: &#x27; ~ point[0] / 100 ~ &#x27;; --jarvis-focal-y: &#x27; ~ point[1] / 100 ~ &#x27;; --jarvis-photo-ratio: &#x27; ~ (image.width / image.height)|round(4) ~ &#x27;;&quot;&#x27; %}
+  {% else %}
+    {% set focal_style = &#x27; style=&quot;object-position: &#x27; ~ image.src|jarvis_focal_position(16 / 9) ~ &#x27;;&quot;&#x27; %}
+  {% endif %}
+{% endif %}
 {# ADA (WCAG 2.4.4): a row of identical &quot;Read more&quot; buttons is ambiguous out of
    context, so each one carries its card&#x27;s title for screen readers. #}
 {% set link_label %}{{ link_text }}{% if title %}&lt;span class=&quot;visually-hidden&quot;&gt;: {{ title }}&lt;/span&gt;{% endif %}{% endset %}
@@ -3412,10 +3423,24 @@ props:
     filter: brightness(0.96);
   }
 }
-/* ponytail: fixed aspect keeps image-top cards even when source images differ in size */
+/* ponytail: fixed aspect keeps image-top cards even when source images differ in size.
+   To change the shape, set --jarvis-card-ratio (for example 4 / 3) in the site&#x27;s
+   CSS instead of aspect-ratio: the focal point below is centered for that shape. */
 .jarvis-card--image-top .jarvis-card__img {
-  aspect-ratio: 16 / 9;
+  aspect-ratio: var(--jarvis-card-ratio, 16 / 9);
   width: 100%;
+}
+/* Center the focal point in the crop, as far as the photo&#x27;s edges allow.
+   object-position: 25% does not center the point 25% across, it slides the crop
+   a quarter of the way, so the percentage is worked out from both shapes. The
+   axis that is not cropped has no room to move, so its value has no effect. The
+   0.0001 only avoids dividing by zero when photo and card share a shape. */
+.jarvis-card--image-top .jarvis-card__img[style*=&quot;--jarvis-focal-x&quot;] {
+  --jarvis-card-over-x: calc(var(--jarvis-photo-ratio) / (var(--jarvis-card-ratio, 16 / 9)));
+  --jarvis-card-over-y: calc((var(--jarvis-card-ratio, 16 / 9)) / var(--jarvis-photo-ratio));
+  object-position:
+    clamp(0%, (var(--jarvis-focal-x) * var(--jarvis-card-over-x) - 0.5) / max(var(--jarvis-card-over-x) - 1, 0.0001) * 100%, 100%)
+    clamp(0%, (var(--jarvis-focal-y) * var(--jarvis-card-over-y) - 0.5) / max(var(--jarvis-card-over-y) - 1, 0.0001) * 100%, 100%);
 }
 .jarvis-card__img--side {
   min-height: 220px;

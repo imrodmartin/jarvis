@@ -21,10 +21,21 @@
 {% set h = heading_level|default('h3') %}
 {% set has_image = image.src is defined and image.src %}
 {# The card crops its photo in CSS, so the media item's focal point has to be
-   handed over as a position. Empty when the focal point is centered. Only
-   image-top has a fixed shape (16 / 9 in card.css) to center the point in. #}
-{% set focal = has_image ? image.src|jarvis_focal_position(layout == 'image-top' ? 16 / 9 : null) : '' %}
+   handed over. Empty when the focal point is centered. The side and background
+   layouts have no fixed shape, so they get the point as a plain position.
+   Image-top has one, --jarvis-card-ratio, but a site's CSS may change it, so
+   card.css does the centering from the numbers passed here. A caller that
+   leaves out the photo's size gets the point centered for the default 16 / 9. #}
+{% set focal = has_image ? image.src|jarvis_focal_position : '' %}
 {% set focal_style = focal ? ' style="object-position: ' ~ focal ~ ';"' : '' %}
+{% if focal and layout == 'image-top' %}
+  {% if image.width|default(0) > 0 and image.height|default(0) > 0 %}
+    {% set point = focal|replace({'%': ''})|split(' ') %}
+    {% set focal_style = ' style="--jarvis-focal-x: ' ~ point[0] / 100 ~ '; --jarvis-focal-y: ' ~ point[1] / 100 ~ '; --jarvis-photo-ratio: ' ~ (image.width / image.height)|round(4) ~ ';"' %}
+  {% else %}
+    {% set focal_style = ' style="object-position: ' ~ image.src|jarvis_focal_position(16 / 9) ~ ';"' %}
+  {% endif %}
+{% endif %}
 {# ADA (WCAG 2.4.4): a row of identical "Read more" buttons is ambiguous out of
    context, so each one carries its card's title for screen readers. #}
 {% set link_label %}{{ link_text }}{% if title %}<span class="visually-hidden">: {{ title }}</span>{% endif %}{% endset %}
