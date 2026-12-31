@@ -15,6 +15,9 @@
  * Deliberately not `only`: the embed inherits the caller's context, so every
  * prop below resolves without restating the whole prop list at three call
  * sites.
+ *
+ * Only 1 Column and 2 Columns declare `background_video` and `overlay_color`.
+ * In the other layouts both are undefined and the section renders as before.
  */
 #}
 {# vertical_padding falls back to FALSE. The 1/2/3/4-column component.yml files
@@ -26,16 +29,24 @@
 {% set gap_class = { none: 'g-0', small: 'g-2', normal: 'g-4', large: 'g-5' }[gap|default('normal')] %}
 {% set container = (width|default('boxed')) == 'full' ? 'container-fluid' : 'container' %}
 {% set bg = background|default('none') %}
-{% set has_media = background_image.src is defined and background_image.src %}
-{# Media picked shows as the background by default. Choosing a solid colour wins
-   (hides the image without clearing the media); clear the media to remove it. #}
-{% set bg_img = has_media and (bg == 'none' or bg == 'image') %}
-{% set overlay = overlay|default(45) %}
-{% set bg_class = bg_img ? 'jarvis-bg jarvis-bg--image' : (bg not in ['none', 'image'] ? 'jarvis-bg jarvis-bg--' ~ bg : '') %}
+{% set image_src = background_image.src is defined ? background_image.src : '' %}
+{% set video_src = background_video.src is defined ? background_video.src : '' %}
+{# Media picked shows as the background by default, video first. Choosing a solid
+   colour wins (hides the media without clearing it); clear the media to remove
+   it. 'Video' without a video falls back to the image. #}
+{% set bg_video = video_src and bg in ['none', 'video'] %}
+{% set bg_img = not bg_video and image_src and bg in ['none', 'image', 'video'] %}
+{% set has_media = bg_video or bg_img %}
+{# The background image doubles as the video's still. #}
+{% set poster = image_src ?: (background_video.poster is defined ? background_video.poster : '') %}
+{% set opacity = overlay|default(45) / 100 %}
+{# Custom overlay colour, normalised to rgb() or ''. #}
+{% set oc = has_media ? overlay_color|default('')|jarvis_color : '' %}
+{% set bg_class = has_media ? 'jarvis-bg jarvis-bg--image' : (bg not in ['none', 'image', 'video'] ? 'jarvis-bg jarvis-bg--' ~ bg : '') %}
 {% set tc = text_color|default('inherit') %}
 {# ADA guard: only apply the override when it meets WCAG AA against this section's
    own background; otherwise fall back to the background's auto-safe text colour. #}
-{% set bg_key = bg_img ? 'image' : bg %}
+{% set bg_key = has_media ? 'image' : bg %}
 {# bg1/bg2 map to an empty list deliberately: they are arbitrary theme-setting
    colours, so no fixed palette entry can be guaranteed to pass AA against them.
    jarvis_preprocess_html computes a black-or-white safe colour per background
@@ -53,25 +64,56 @@
   dark: ['white'],
   light: ['secondary', 'black'],
   image: ['white'],
+  video: ['primary', 'secondary', 'black'],
 }[bg_key]|default([]) %}
-{# Over an image the photo's brightness is unknown, so honour the editor's pick
+{# Over an image or video the brightness is unknown, so honour the editor's pick
    (best-effort, like the card) rather than forcing white. On solid backgrounds
    the pick must pass the AA matrix above. #}
-{% set text_color_class = (tc != 'inherit' and (bg_img or tc in ada_ok)) ? 'jarvis-text-color--' ~ tc : '' %}
+{% set text_color_class = (tc != 'inherit' and (has_media or tc in ada_ok)) ? 'jarvis-text-color--' ~ tc : '' %}
 {# Overlay darkens for light text, lightens for dark text, keeping the chosen
-   colour readable regardless of the image. Inherit over an image = white text. #}
-{% set light_text = (tc == 'white') or (tc == 'inherit') %}
+   colour readable regardless of the image. Inherit over media = white text,
+   except on a light custom overlay, where it turns dark. Over a video that only
+   happens once the overlay outweighs the footage. #}
+{% set auto_dark = tc == 'inherit' and oc and oc|jarvis_best_text == 'dark' and (bg_img or opacity >= 0.5) %}
+{% set light_text = tc == 'white' or (tc == 'inherit' and not auto_dark) %}
+{# Over an image the author's opacity is a floor: the filters sample the image
+   server-side and raise it to whatever WCAG AA needs. When no opacity of a
+   custom colour can pass, the author's own value stands. A video cannot be
+   sampled, so its opacity is used as set, like Video Background's. #}
+{% if bg_img %}
+  {% set opacity = oc
+    ? image_src|jarvis_tint(oc, light_text ? 'light' : 'dark', opacity)|default(opacity)
+    : image_src|jarvis_overlay_alpha(not light_text, opacity) %}
+{% endif %}
 {# Scroll reveal. js/reveal.js arms these on load and drops the armed class as
    the section enters the viewport; with no JS the section just stays visible. #}
 {% set anim = animation|default('none') %}
 {% set anim_class = anim != 'none' ? 'jarvis-reveal jarvis-reveal--' ~ anim : '' %}
-<div class="jarvis-columns jarvis-columns--{{ count }} {{ space }} {{ bg_class }} {{ text_color_class }} {{ anim_class }}"{% if bg_img %} style="background-image: url('{{ background_image.src }}');"{% endif %}>
-  {# The author's value is a floor; jarvis_overlay_alpha samples the image
-     server-side and raises it to whatever WCAG AA needs. #}
-  {% if bg_img %}<div class="jarvis-bg__overlay{{ light_text ? '' : ' jarvis-bg__overlay--light' }}" style="opacity: {{ background_image.src|jarvis_overlay_alpha(not light_text, overlay / 100) }};" aria-hidden="true"></div>{% endif %}
+{# The editor's contrast badge (js/canvas-overlay.js) finds images by the style on
+   this element and scores a black or white overlay. With a custom colour the
+   image goes on its own layer, so the badge can't report a wrong result. #}
+{% set style = (bg_img and not oc ? "background-image: url('" ~ image_src ~ "');" : '')
+  ~ (auto_dark ? '--jarvis-on: #212529; --jarvis-on-rgb: 33, 37, 41; --jarvis-link-hover: #212529;' : '') %}
+<div class="jarvis-columns jarvis-columns--{{ count }} {{ space }} {{ bg_class }}{{ bg_video ? ' jarvis-bg--video' }} {{ text_color_class }} {{ anim_class }}"{% if style %} style="{{ style }}"{% endif %}>
+  {% if bg_video %}
+    {# Same footage layer, pause button and reduced-motion handling as Video
+       Background, loaded only when a section has a video. #}
+    {{ attach_library('core/components.jarvis--video-background') }}
+    <video class="jarvis-video-bg__media" autoplay loop muted playsinline preload="metadata"{% if poster %} poster="{{ poster }}"{% endif %} aria-hidden="true" tabindex="-1">
+      <source src="{{ video_src }}">
+    </video>
+  {% elseif bg_img and oc %}
+    <div class="jarvis-bg__photo" style="background-image: url('{{ image_src }}');" aria-hidden="true"></div>
+  {% endif %}
+  {% if has_media %}<div class="jarvis-bg__overlay{{ light_text ? '' : ' jarvis-bg__overlay--light' }}" style="{{ oc ? 'background-color: ' ~ oc ~ '; ' }}opacity: {{ opacity }};" aria-hidden="true"></div>{% endif %}
   <div class="{{ container }}">
     <div class="row {{ gap_class }}">
       {% block columns %}{% endblock %}
     </div>
   </div>
+  {% if bg_video %}
+    <button type="button" class="jarvis-video-bg__toggle" data-jarvis-video-bg-toggle data-paused="false">
+      <span class="jarvis-video-bg__toggle-label visually-hidden">{{ 'Pause background video'|t }}</span>
+    </button>
+  {% endif %}
 </div>

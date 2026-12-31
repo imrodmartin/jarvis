@@ -532,6 +532,18 @@ td:has(> span.file) { padding-right: 20px; }
   --jarvis-on-rgb: 255, 255, 255;
   --jarvis-link-hover: #e6e6e6;
 }
+/* Behind a video until its first frame, so white text is readable meanwhile. */
+.jarvis-bg--video {
+  background-color: #000;
+}
+/* The section's photo on its own layer, used under a custom overlay colour. */
+.jarvis-bg__photo {
+  position: absolute;
+  inset: 0;
+  background-position: center;
+  background-size: cover;
+  pointer-events: none;
+}
 /* One overlay for every image-backed surface: column sections, hero, and the
    background card. Each used to restate these four declarations under its
    own class. The parent sets position; the content sits above via z-index. */
