@@ -36,6 +36,25 @@
     {% set focal_style = ' style="object-position: ' ~ image.src|jarvis_focal_position(16 / 9) ~ ';"' %}
   {% endif %}
 {% endif %}
+{# Size and loading attributes shared by the three <img> layouts. Canvas puts the
+   address of its resized copies in the image URL's alternateWidths parameter,
+   and its toSrcSet filter turns that into a srcset. The filter needs the
+   photo's width and returns nothing for an image without the parameter, which
+   then keeps its plain src. The guard is there because Twig rejects an unknown
+   filter when it compiles the file, so an `if` could not protect a site without
+   Canvas. The filter also decodes the address once too often, which breaks file
+   names with a space or a comma, so the percent signs go in encoded twice. If
+   any still come out that way, the card keeps its plain src rather than risk a
+   dead link. sizes="auto" lets the browser use the card's real width, but is only
+   valid on a lazy image; the rest is the fallback. #}
+{% set has_size = has_image and image.width|default(0) > 0 and image.height|default(0) > 0 %}
+{% set srcset = '' %}
+{% guard filter toSrcSet %}
+  {% set srcset = has_size ? image.src|replace({'%25': '%2525'})|toSrcSet(image.width)|default('') : '' %}
+  {% set srcset = '%25' in srcset ? '' : srcset %}
+{% endguard %}
+{% set eager = priority|default(false) %}
+{% set img_attrs %}{% if srcset %} srcset="{{ srcset }}" sizes="{{ eager ? '' : 'auto, ' }}(min-width: 768px) 50vw, 100vw"{% endif %}{% if has_size %} width="{{ image.width }}" height="{{ image.height }}"{% endif %}{% if eager %} fetchpriority="high"{% else %} loading="lazy"{% endif %}{% endset %}
 {# ADA (WCAG 2.4.4): a row of identical "Read more" buttons is ambiguous out of
    context, so each one carries its card's title for screen readers. #}
 {% set link_label %}{{ link_text }}{% if title %}<span class="visually-hidden">: {{ title }}</span>{% endif %}{% endset %}
@@ -81,7 +100,7 @@
     <div class="row g-0 {{ layout == 'image-right' ? 'flex-md-row-reverse' : '' }}">
       {% if has_image %}
         <div class="col-md-5">
-          <img src="{{ image.src }}" alt="{{ img_alt }}" class="jarvis-card__img jarvis-card__img--side w-100 h-100"{{ focal_style|raw }}>
+          <img{{ img_attrs }} src="{{ image.src }}" alt="{{ img_alt }}" class="jarvis-card__img jarvis-card__img--side w-100 h-100"{{ focal_style|raw }}>
         </div>
       {% endif %}
       <div class="{{ has_image ? 'col-md-7' : 'col-12' }}">
@@ -95,7 +114,7 @@
   </div>
 {% else %}
   <div class="{{ base }}">
-    {% if has_image %}<img src="{{ image.src }}" alt="{{ img_alt }}" class="card-img-top jarvis-card__img"{{ focal_style|raw }}>{% endif %}
+    {% if has_image %}<img{{ img_attrs }} src="{{ image.src }}" alt="{{ img_alt }}" class="card-img-top jarvis-card__img"{{ focal_style|raw }}>{% endif %}
     <div class="card-body">
       {% if title %}<{{ h }} class="card-title h4">{{ title_html }}</{{ h }}>{% endif %}{{ date_line }}
       {% if body %}<div class="card-text">{{ body|raw }}</div>{% endif %}
