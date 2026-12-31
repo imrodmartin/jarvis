@@ -1,0 +1,20 @@
+# Applies both Jarvis recipes with this commit of the theme.
+#
+# A failure usually means a component's props or slots changed, so the recipes
+# must be re-exported (scripts/reexport-components.php in
+# jarvis-bootstrap-recipe) and released together with this theme version.
+name: Recipe check
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  recipes:
+    uses: imrodmartin/jarvis-bootstrap-recipe/.github/workflows/recipe-check.yml@jarvis-bootstrap-recipe
+    with:
+      theme-ref: ${{ github.sha }}
