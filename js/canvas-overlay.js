@@ -12,7 +12,9 @@
  * painted, and composited at the slider values. Hero and Image Overlay sample
  * their photo; Video Background is scored against the worst frame that could
  * exist (pure white and pure black underneath), so its ✓ means "passes on any
- * frame". Card and the column layouts keep the page-wide black/white check.
+ * frame". So is a column section with a video background; one with a photo under
+ * a custom overlay color samples that photo. Card and all other column sections
+ * keep the page-wide black/white check.
  *
  * Same block model as OverlayAlpha.php in jarvis_canvas, which raises the
  * overlay (or the hero card) on the live site: ✓ here means "your settings
@@ -215,6 +217,26 @@
     return { targets: [target], ...MSG[form.kind] };
   };
 
+  // A column section the page-wide check can't score: a video background, or a
+  // photo under a custom overlay colour (on its own layer, see
+  // jarvis-columns-shell.html.twig). Null for every other section.
+  const SECTION_VIDEO_FAIL = Drupal.t('Text can drop below WCAG AA (4.5:1) on a bright (or dark) frame — raise the overlay opacity or pick a different color. The live site does not raise this for you.');
+  const sectionJob = (form, a) => {
+    const root = form.kind === 'columns' ? componentRoot(form.uuid) : null;
+    if (!root) return null;
+    const isVideo = root.matches('.jarvis-bg--video');
+    const photo = imageUrl(root.querySelector(':scope > .jarvis-bg__photo'));
+    if (!isVideo && !photo) return null;
+    return {
+      targets: [{
+        ...(isVideo ? { blocks: ANY_FRAME } : { url: photo[1] }),
+        layers: layer(root.querySelector(':scope > .jarvis-bg__overlay'), a),
+        textL: textLOf(root),
+      }],
+      ...(isVideo ? { pass: MSG.video.pass, fail: SECTION_VIDEO_FAIL } : MSG.hero),
+    };
+  };
+
   // Contrast of the text over one block once every layer is painted on it.
   const ratioOver = (avg, t) => contrast(t.textL,
     lum(...t.layers.reduce((c, l) => blend(c, l.rgb, l.a), avg)));
@@ -364,7 +386,7 @@
     // card.twig defaults to 40, the column layouts to 45 — seeding a flat 40
     // made the slider and the WCAG badge disagree with what a column renders.
     const { wrap, range } = plainSlider(num, form.isCard ? 40 : 45, Drupal.t('Overlay opacity (%)'), 1, refreshAll);
-    liveBadge(wrap, () => ({
+    liveBadge(wrap, () => sectionJob(form, Number(range.value) / 100) || ({
       targets: previewTargets().map((t) => pageTarget(t, Number(range.value) / 100)),
       pass: PAGE_PASS,
       fail: PAGE_FAIL,

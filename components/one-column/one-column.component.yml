@@ -18,9 +18,9 @@ props:
         full: 'Full width'
       default: boxed
     background:
-      title: 'Background color'
+      title: Background
       type: string
-      enum: [none, primary, secondary, bg1, bg2, dark, light, image]
+      enum: [none, primary, secondary, bg1, bg2, dark, light, image, video]
       'meta:enum':
         none: None
         primary: Primary
@@ -30,18 +30,31 @@ props:
         dark: 'Dark (#1a1a1a)'
         light: 'Light (#f5f5f5)'
         image: 'Image (select below)'
+        video: 'Video (select below)'
       default: none
       examples:
         - none
     background_image:
       title: 'Background image'
+      description: 'With a video background, this shows until the video loads.'
       $ref: json-schema-definitions://canvas.module/image
+    background_video:
+      title: 'Background video'
+      description: 'Pick or upload a video with the media manager (uploaded files only, not YouTube or Vimeo). Plays muted and looped.'
+      $ref: json-schema-definitions://canvas.module/video
     overlay:
-      title: 'Image overlay opacity (%)'
+      title: 'Overlay opacity (%)'
+      description: 'Colored layer between the background image or video and the content. 0 = none, 100 = solid. Over an image it is raised if the text needs it to stay readable; over a video it is used exactly as set.'
       type: integer
       minimum: 0
       maximum: 100
       default: 45
+    overlay_color:
+      title: 'Overlay color'
+      description: 'Any color for the overlay on a background image or video. Leave empty for black (white when the text color is dark).'
+      type: string
+      $ref: 'json-schema-definitions://canvas.module/color'
+      'x-canvas-color-picker': 'kit-and-free'
     text_color:
       title: 'Text color (overrides child components)'
       description: 'Ignored on Background 1 and Background 2. Those are arbitrary theme-setting colors, so the text color there is computed automatically to meet WCAG AA contrast and cannot be overridden.'

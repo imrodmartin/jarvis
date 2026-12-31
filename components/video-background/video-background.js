@@ -1,6 +1,7 @@
 /**
  * @file
- * Pause/play control for the Video Background component.
+ * Pause/play control for the Video Background component and for column sections
+ * with a video background (templates/jarvis-columns-shell.html.twig).
  *
  * WCAG 2.2.2: background footage loops for longer than five seconds, so it
  * needs a user-operable pause. The same control doubles as the honouring of
@@ -13,8 +14,8 @@
   Drupal.behaviors.jarvisVideoBackground = {
     attach: function (context) {
       once('jarvis-video-bg', '[data-jarvis-video-bg-toggle]', context).forEach(function (button) {
-        var band = button.closest('.jarvis-video-bg');
-        var video = band ? band.querySelector('.jarvis-video-bg__media') : null;
+        // Direct child only: a column section can hold another video section.
+        var video = button.parentElement.querySelector(':scope > .jarvis-video-bg__media');
         if (!video) {
           button.remove();
           return;
