@@ -85,6 +85,10 @@ Layout components hold other components in slots.
 - **1 Column / 2 Columns / 3 Columns / 4 Columns** — responsive column rows with
   background image, overlay, ratio and per-column alignment controls; one slot
   per column.
+  **1 Column** and **2 Columns** can also play an uploaded video behind the
+  content, with a pause button, and tint a photo or video with any overlay
+  color. An overlay over a video is used exactly as set, so check the contrast
+  badge in the editor.
 - **3 Columns (custom widths)** — three columns with a percentage width and an
   alignment set per column; a column set to 0% collapses.
 - **Card Full Image** — full-width two-column band: an edge-to-edge image slot

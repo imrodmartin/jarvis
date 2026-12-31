@@ -453,16 +453,19 @@
 <h2 id="backgrounds"><span class="section-tag">Foundations</span>Backgrounds &amp; the contrast guard</h2>
         <p>The column layouts — <a href="#one-column">1&nbsp;Column</a>, <a href="#two-column">2&nbsp;Columns</a>, <a href="#three-column">3&nbsp;Columns</a>, <a href="#custom-columns">3&nbsp;Columns (custom widths)</a> and <a href="#four-column">4&nbsp;Columns</a> — share a background system. Rather than repeat it, here's how it works. (<a href="#card-full-image">Card&nbsp;Full&nbsp;Image</a> has a simpler <code>background</code> colour picker only — no image, overlay or contrast guard.)</p>
         <p>All five now render through one shared partial, <code>templates/jarvis-columns-shell.html.twig</code>. The layouts differed only in the column <code>&lt;div&gt;</code>s; the wrapper, background resolution, contrast matrix and overlay were byte-identical, so a fix had to be made three times. Each layout now embeds the shell and supplies just its columns.</p>
-        <p>You can give a container a solid colour <em>or</em> a background image. If you pick a colour <strong>and</strong> an image, the <strong>colour wins</strong> — the image is hidden but not deleted, so you can flip back by choosing "None" again. Over an image, an adjustable dark (or light) <strong>overlay</strong> keeps text readable.</p>
+        <p>You can give a container a solid colour <em>or</em> a background image. If you pick a colour <strong>and</strong> an image, the <strong>colour wins</strong> — the image is hidden but not deleted, so you can flip back by choosing "None" again. The 1 and 2 Column layouts can also play a <strong>video</strong> behind the content, and tint the photo or video with any <strong>overlay colour</strong>. Over an image, an adjustable dark (or light) <strong>overlay</strong> keeps text readable.</p>
         <p>The clever part is the <strong>contrast guard</strong>. You can force a text colour on a whole section with <code>text_color</code>, but Jarvis won't let you pick an unreadable combination. It checks your choice against the section's own background using WCAG AA (the accessibility contrast standard). If it passes, your colour is used; if it fails, Jarvis quietly falls back to a colour it knows is legible. Over a <em>photo</em> — where brightness is unknowable — it honours your pick and leans on the overlay to carry readability.</p>
+        <p>A <strong>video background</strong> plays muted and looped, with a pause button in the corner; visitors who ask for reduced motion get a still frame until they press play. A video can't be sampled the way a photo can, so its overlay is used <em>exactly as set</em>. The contrast badge in the Canvas editor scores it against the brightest and darkest frame that could exist: if it shows ✗, raise the overlay.</p>
         <div class="table-scroll">
           <table>
             <thead><tr><th>Prop</th><th>Type</th><th>Default</th><th>What it does</th></tr></thead>
             <tbody>
               <tr><td class="prop"><span class="pname">width</span></td><td><span class="ptype">enum</span></td><td><span class="pdef">boxed</span></td><td class="desc-cell"><code>boxed</code> centres content in a container; <code>full</code> stretches edge to edge.</td></tr>
-              <tr><td class="prop"><span class="pname">background</span></td><td><span class="ptype">enum</span></td><td><span class="pdef">none</span></td><td class="desc-cell">Solid colour, or "Image".<span class="enum-list"><span class="enum enum--def">none</span><span class="enum">primary</span><span class="enum">secondary</span><span class="enum">bg1</span><span class="enum">bg2</span><span class="enum">dark</span><span class="enum">light</span><span class="enum">image</span></span></td></tr>
-              <tr><td class="prop"><span class="pname">background_image</span></td><td><span class="ptype">image</span></td><td><span class="pdef pdef--none">—</span></td><td class="desc-cell">The image to show behind the content (used when <code>background</code> is <code>none</code> or <code>image</code>).</td></tr>
-              <tr><td class="prop"><span class="pname">overlay</span></td><td><span class="ptype">int 0–100</span></td><td><span class="pdef">45</span></td><td class="desc-cell">Opacity of the readability overlay over a background image, as a percentage.</td></tr>
+              <tr><td class="prop"><span class="pname">background</span></td><td><span class="ptype">enum</span></td><td><span class="pdef">none</span></td><td class="desc-cell">Solid colour, or "Image".<span class="enum-list"><span class="enum enum--def">none</span><span class="enum">primary</span><span class="enum">secondary</span><span class="enum">bg1</span><span class="enum">bg2</span><span class="enum">dark</span><span class="enum">light</span><span class="enum">image</span><span class="enum">video</span></span> <code>video</code> is on the 1 and 2 Column layouts only.</td></tr>
+              <tr><td class="prop"><span class="pname">background_image</span></td><td><span class="ptype">image</span></td><td><span class="pdef pdef--none">—</span></td><td class="desc-cell">The image to show behind the content (used when <code>background</code> is <code>none</code> or <code>image</code>). With a video background it is the still shown until the video loads.</td></tr>
+              <tr><td class="prop"><span class="pname">background_video</span></td><td><span class="ptype">video</span></td><td><span class="pdef pdef--none">—</span></td><td class="desc-cell"><b>1 and 2 Column only.</b> An uploaded video from the media library (not YouTube or Vimeo), used when <code>background</code> is <code>none</code> or <code>video</code>.</td></tr>
+              <tr><td class="prop"><span class="pname">overlay</span></td><td><span class="ptype">int 0–100</span></td><td><span class="pdef">45</span></td><td class="desc-cell">Opacity of the readability overlay over a background image or video, as a percentage. Raised automatically over an image when the text needs it; used as set over a video.</td></tr>
+              <tr><td class="prop"><span class="pname">overlay_color</span></td><td><span class="ptype">color</span></td><td><span class="pdef pdef--none">—</span></td><td class="desc-cell"><b>1 and 2 Column only.</b> Any colour for the overlay. Empty means black, or white under dark text. On a light colour the default text turns dark.</td></tr>
               <tr><td class="prop"><span class="pname">text_color</span></td><td><span class="ptype">enum</span></td><td><span class="pdef">inherit</span></td><td class="desc-cell">Force a text colour for everything inside — subject to the contrast guard above.<span class="enum-list"><span class="enum enum--def">inherit</span><span class="enum">primary</span><span class="enum">secondary</span><span class="enum">black</span><span class="enum">white</span></span></td></tr>
               <tr><td class="prop"><span class="pname">gap</span></td><td><span class="ptype">enum</span></td><td><span class="pdef">normal</span></td><td class="desc-cell">Space between columns.<span class="enum-list"><span class="enum">none</span><span class="enum">small</span><span class="enum enum--def">normal</span><span class="enum">large</span></span></td></tr>
               <tr><td class="prop"><span class="pname">animation</span></td><td><span class="ptype">enum</span></td><td><span class="pdef">none</span></td><td class="desc-cell">Fades the whole section in as it scrolls into view.<span class="enum-list"><span class="enum enum--def">none</span><span class="enum">right</span><span class="enum">left</span></span></td></tr>
@@ -495,10 +498,10 @@
             <span class="comp__id">jarvis:one-column</span>
             <span class="chip chip--layout">Jarvis Layout</span>
           </div>
-          <p class="comp__desc">A single, full-width column. The workhorse for a plain content row that still wants a background colour, a background image, or a forced text colour.</p>
+          <p class="comp__desc">A single, full-width column. The workhorse for a plain content row that still wants a background colour, a background image or video, or a forced text colour.</p>
           <div class="badges"><a class="badge" href="#backgrounds">＋ background &amp; contrast system</a><a class="badge" href="#spacing">＋ standard spacing controls</a></div>
           <p class="subhead">Props</p>
-          <p class="comp__desc" style="margin-top:0">All of its props come from the shared <a href="#backgrounds">background &amp; contrast</a> set — <code>width</code>, <code>background</code>, <code>background_image</code>, <code>overlay</code>, <code>text_color</code>, <code>gap</code> — plus the standard spacing controls. No unique props of its own.</p>
+          <p class="comp__desc" style="margin-top:0">All of its props come from the shared <a href="#backgrounds">background &amp; contrast</a> set — <code>width</code>, <code>background</code>, <code>background_image</code>, <code>background_video</code>, <code>overlay</code>, <code>overlay_color</code>, <code>text_color</code>, <code>gap</code> — plus the standard spacing controls. No unique props of its own.</p>
           <p class="subhead">Slots</p>
           <div class="slots"><div class="slot"><span class="slot__name">first</span><span class="slot__desc">The components placed in this column.</span></div></div>
 <details class="src">
@@ -519,13 +522,13 @@ props:
       type: string
       enum: [boxed, full]
       &#x27;meta:enum&#x27;:
-        boxed: &#x27;Boxed (centred)&#x27;
+        boxed: &#x27;Boxed (centered)&#x27;
         full: &#x27;Full width&#x27;
       default: boxed
     background:
-      title: &#x27;Background colour&#x27;
+      title: Background
       type: string
-      enum: [none, primary, secondary, bg1, bg2, dark, light, image]
+      enum: [none, primary, secondary, bg1, bg2, dark, light, image, video]
       &#x27;meta:enum&#x27;:
         none: None
         primary: Primary
@@ -535,21 +538,34 @@ props:
         dark: &#x27;Dark (#1a1a1a)&#x27;
         light: &#x27;Light (#f5f5f5)&#x27;
         image: &#x27;Image (select below)&#x27;
+        video: &#x27;Video (select below)&#x27;
       default: none
       examples:
         - none
     background_image:
       title: &#x27;Background image&#x27;
+      description: &#x27;With a video background, this shows until the video loads.&#x27;
       $ref: json-schema-definitions://canvas.module/image
+    background_video:
+      title: &#x27;Background video&#x27;
+      description: &#x27;Pick or upload a video with the media manager (uploaded files only, not YouTube or Vimeo). Plays muted and looped.&#x27;
+      $ref: json-schema-definitions://canvas.module/video
     overlay:
-      title: &#x27;Image overlay opacity (%)&#x27;
+      title: &#x27;Overlay opacity (%)&#x27;
+      description: &#x27;Colored layer between the background image or video and the content. 0 = none, 100 = solid. Over an image it is raised if the text needs it to stay readable; over a video it is used exactly as set.&#x27;
       type: integer
       minimum: 0
       maximum: 100
       default: 45
+    overlay_color:
+      title: &#x27;Overlay color&#x27;
+      description: &#x27;Any color for the overlay on a background image or video. Leave empty for black (white when the text color is dark).&#x27;
+      type: string
+      $ref: &#x27;json-schema-definitions://canvas.module/color&#x27;
+      &#x27;x-canvas-color-picker&#x27;: &#x27;kit-and-free&#x27;
     text_color:
-      title: &#x27;Text colour (overrides child components)&#x27;
-      description: &#x27;Ignored on Background 1 and Background 2. Those are arbitrary theme-setting colours, so the text colour there is computed automatically to meet WCAG AA contrast and cannot be overridden.&#x27;
+      title: &#x27;Text color (overrides child components)&#x27;
+      description: &#x27;Ignored on Background 1 and Background 2. Those are arbitrary theme-setting colors, so the text color there is computed automatically to meet WCAG AA contrast and cannot be overridden.&#x27;
       type: string
       enum: [inherit, primary, secondary, black, white]
       &#x27;meta:enum&#x27;:
@@ -619,8 +635,14 @@ props:
       title: &#x27;Vertical padding (30px)&#x27;
       type: boolean
       default: true
+      # Canvas seeds a placed component&#x27;s stored value from examples[0], not
+      # from `default` — a prop with no examples arrives omitted. Sections are
+      # padded far more often than not, so the columns ship the example.
       examples:
         - true
+    # Carried over from the Section component, which 1 Column replaced. Only
+    # 1 Column declares it: it is the wrapper people reach for when an image or
+    # a card must run edge to edge inside a colored band.
     no_padding:
       title: &#x27;Remove padding (let content touch)&#x27;
       description: &#x27;Drops the top and bottom padding, including the padding a colored background adds by default.&#x27;
@@ -651,7 +673,8 @@ props:
 slots:
   first:
     title: Column
-    description: &#x27;Components placed in this column.&#x27;</code></pre></div>
+    description: &#x27;Components placed in this column.&#x27;
+</code></pre></div>
 <div class="srcfile"><div class="srcfile__name">one-column.twig</div><pre class="code"><code>{#
 /**
  * @file
@@ -711,13 +734,13 @@ props:
       type: string
       enum: [boxed, full]
       &#x27;meta:enum&#x27;:
-        boxed: &#x27;Boxed (centred)&#x27;
+        boxed: &#x27;Boxed (centered)&#x27;
         full: &#x27;Full width&#x27;
       default: boxed
     background:
-      title: &#x27;Background colour&#x27;
+      title: Background
       type: string
-      enum: [none, primary, secondary, bg1, bg2, dark, light, image]
+      enum: [none, primary, secondary, bg1, bg2, dark, light, image, video]
       &#x27;meta:enum&#x27;:
         none: None
         primary: Primary
@@ -727,21 +750,34 @@ props:
         dark: &#x27;Dark (#1a1a1a)&#x27;
         light: &#x27;Light (#f5f5f5)&#x27;
         image: &#x27;Image (select below)&#x27;
+        video: &#x27;Video (select below)&#x27;
       default: none
       examples:
         - none
     background_image:
       title: &#x27;Background image&#x27;
+      description: &#x27;With a video background, this shows until the video loads.&#x27;
       $ref: json-schema-definitions://canvas.module/image
+    background_video:
+      title: &#x27;Background video&#x27;
+      description: &#x27;Pick or upload a video with the media manager (uploaded files only, not YouTube or Vimeo). Plays muted and looped.&#x27;
+      $ref: json-schema-definitions://canvas.module/video
     overlay:
-      title: &#x27;Image overlay opacity (%)&#x27;
+      title: &#x27;Overlay opacity (%)&#x27;
+      description: &#x27;Colored layer between the background image or video and the content. 0 = none, 100 = solid. Over an image it is raised if the text needs it to stay readable; over a video it is used exactly as set.&#x27;
       type: integer
       minimum: 0
       maximum: 100
       default: 45
+    overlay_color:
+      title: &#x27;Overlay color&#x27;
+      description: &#x27;Any color for the overlay on a background image or video. Leave empty for black (white when the text color is dark).&#x27;
+      type: string
+      $ref: &#x27;json-schema-definitions://canvas.module/color&#x27;
+      &#x27;x-canvas-color-picker&#x27;: &#x27;kit-and-free&#x27;
     text_color:
-      title: &#x27;Text colour (overrides child components)&#x27;
-      description: &#x27;Ignored on Background 1 and Background 2. Those are arbitrary theme-setting colours, so the text colour there is computed automatically to meet WCAG AA contrast and cannot be overridden.&#x27;
+      title: &#x27;Text color (overrides child components)&#x27;
+      description: &#x27;Ignored on Background 1 and Background 2. Those are arbitrary theme-setting colors, so the text color there is computed automatically to meet WCAG AA contrast and cannot be overridden.&#x27;
       type: string
       enum: [inherit, primary, secondary, black, white]
       &#x27;meta:enum&#x27;:
@@ -823,7 +859,12 @@ props:
     vertical_padding:
       title: &#x27;Vertical padding (30px)&#x27;
       type: boolean
-      default: false
+      default: true
+      # Canvas seeds a placed component&#x27;s stored value from examples[0], not
+      # from `default` — a prop with no examples arrives omitted. Sections are
+      # padded far more often than not, so the columns ship the example.
+      examples:
+        - true
     animation:
       title: &#x27;Scroll animation&#x27;
       description: &#x27;Fades the section in as it scrolls into view. Honours the reduced-motion browser setting.&#x27;
@@ -862,7 +903,8 @@ slots:
     description: &#x27;Left / top column.&#x27;
   second:
     title: &#x27;Column 2&#x27;
-    description: &#x27;Right / bottom column.&#x27;</code></pre></div>
+    description: &#x27;Right / bottom column.&#x27;
+</code></pre></div>
 <div class="srcfile"><div class="srcfile__name">two-column.twig</div><pre class="code"><code>{#
 /**
  * @file
@@ -5582,7 +5624,8 @@ slots:
 }</code></pre></div>
 <div class="srcfile"><div class="srcfile__name">video-background.js</div><pre class="code"><code>/**
  * @file
- * Pause/play control for the Video Background component.
+ * Pause/play control for the Video Background component and for column sections
+ * with a video background (templates/jarvis-columns-shell.html.twig).
  *
  * WCAG 2.2.2: background footage loops for longer than five seconds, so it
  * needs a user-operable pause. The same control doubles as the honouring of
@@ -5595,8 +5638,8 @@ slots:
   Drupal.behaviors.jarvisVideoBackground = {
     attach: function (context) {
       once(&#x27;jarvis-video-bg&#x27;, &#x27;[data-jarvis-video-bg-toggle]&#x27;, context).forEach(function (button) {
-        var band = button.closest(&#x27;.jarvis-video-bg&#x27;);
-        var video = band ? band.querySelector(&#x27;.jarvis-video-bg__media&#x27;) : null;
+        // Direct child only: a column section can hold another video section.
+        var video = button.parentElement.querySelector(&#x27;:scope &gt; .jarvis-video-bg__media&#x27;);
         if (!video) {
           button.remove();
           return;
