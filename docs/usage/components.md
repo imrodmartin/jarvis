@@ -42,6 +42,8 @@ Left, and overrides it when set to Center or Right.
   Image-top photos are 16:9. To use another shape, set `--jarvis-card-ratio`
   in your site's CSS (`.jarvis-card { --jarvis-card-ratio: 4 / 3; }`) rather
   than `aspect-ratio`, so the focal point stays centered in the new shape.
+  Photos are sent at the size the card needs and load lazily. Turn on **Load
+  eagerly** for a card that shows without scrolling.
 - **Call to Action** — centered overline subtitle, heading, text, button.
 - **Large Call to Action** — eyebrow, large heading, lead text, three
   icon-and-sentence rows, button plus reversed link.

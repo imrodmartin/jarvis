@@ -15,7 +15,10 @@
 .jarvis-card.h-100:not(:only-child) {
   height: auto !important;
 }
+/* height: auto because the <img> has a height attribute, which would otherwise
+   set the height in pixels and beat the aspect-ratio below. */
 .jarvis-card__img {
+  height: auto;
   object-fit: cover;
 }
 /* Hover effect (the `hover` prop): 2px lift, a soft shadow and a slight

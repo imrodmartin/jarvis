@@ -3096,6 +3096,7 @@ props:
               <tr><td class="prop"><span class="pname">link_href</span></td><td><span class="ptype">uri</span></td><td><span class="pdef pdef--none">—</span></td><td class="desc-cell">Link destination.</td></tr>
               <tr><td class="prop"><span class="pname">overlay</span></td><td><span class="ptype">integer</span></td><td><span class="pdef">40</span></td><td class="desc-cell">Darkening overlay (%) — only used by the <code>background</code> variant.</td></tr>
               <tr><td class="prop"><span class="pname">text_color</span></td><td><span class="ptype">enum</span></td><td><span class="pdef">light</span></td><td class="desc-cell">Text colour over a background image.<span class="enum-list"><span class="enum enum--def">light</span><span class="enum">black</span></span>Brand-coloured text was deliberately removed here: a coloured hue on a photo can't be made WCAG-compliant just by darkening the overlay.</td></tr>
+              <tr><td class="prop"><span class="pname">priority</span></td><td><span class="ptype">boolean</span></td><td><span class="pdef">false</span></td><td class="desc-cell">Loads the image right away instead of lazily. Turn on for a card visible without scrolling.</td></tr>
               <tr><td class="prop"><span class="pname">hover</span></td><td><span class="ptype">boolean</span></td><td><span class="pdef">false</span></td><td class="desc-cell">Lifts the card slightly and darkens it while the pointer is over it.</td></tr>
             </tbody>
           </table></div>
@@ -3179,6 +3180,11 @@ props:
       title: &#x27;Alt text&#x27;
       description: &#x27;Used only when &quot;Override alt text&quot; is on. Leave empty to keep the media alt text.&#x27;
       type: string
+    priority:
+      title: &#x27;Load eagerly (above the fold)&#x27;
+      description: &#x27;Turn on for a card visible without scrolling, so its image does not wait for lazy loading.&#x27;
+      type: boolean
+      default: false
     title:
       title: Title
       type: string
@@ -3313,6 +3319,25 @@ props:
     {% set focal_style = &#x27; style=&quot;object-position: &#x27; ~ image.src|jarvis_focal_position(16 / 9) ~ &#x27;;&quot;&#x27; %}
   {% endif %}
 {% endif %}
+{# Size and loading attributes shared by the three &lt;img&gt; layouts. Canvas puts the
+   address of its resized copies in the image URL&#x27;s alternateWidths parameter,
+   and its toSrcSet filter turns that into a srcset. The filter needs the
+   photo&#x27;s width and returns nothing for an image without the parameter, which
+   then keeps its plain src. The guard is there because Twig rejects an unknown
+   filter when it compiles the file, so an `if` could not protect a site without
+   Canvas. The filter also decodes the address once too often, which breaks file
+   names with a space or a comma, so the percent signs go in encoded twice. If
+   any still come out that way, the card keeps its plain src rather than risk a
+   dead link. sizes=&quot;auto&quot; lets the browser use the card&#x27;s real width, but is only
+   valid on a lazy image; the rest is the fallback. #}
+{% set has_size = has_image and image.width|default(0) &gt; 0 and image.height|default(0) &gt; 0 %}
+{% set srcset = &#x27;&#x27; %}
+{% guard filter toSrcSet %}
+  {% set srcset = has_size ? image.src|replace({&#x27;%25&#x27;: &#x27;%2525&#x27;})|toSrcSet(image.width)|default(&#x27;&#x27;) : &#x27;&#x27; %}
+  {% set srcset = &#x27;%25&#x27; in srcset ? &#x27;&#x27; : srcset %}
+{% endguard %}
+{% set eager = priority|default(false) %}
+{% set img_attrs %}{% if srcset %} srcset=&quot;{{ srcset }}&quot; sizes=&quot;{{ eager ? &#x27;&#x27; : &#x27;auto, &#x27; }}(min-width: 768px) 50vw, 100vw&quot;{% endif %}{% if has_size %} width=&quot;{{ image.width }}&quot; height=&quot;{{ image.height }}&quot;{% endif %}{% if eager %} fetchpriority=&quot;high&quot;{% else %} loading=&quot;lazy&quot;{% endif %}{% endset %}
 {# ADA (WCAG 2.4.4): a row of identical &quot;Read more&quot; buttons is ambiguous out of
    context, so each one carries its card&#x27;s title for screen readers. #}
 {% set link_label %}{{ link_text }}{% if title %}&lt;span class=&quot;visually-hidden&quot;&gt;: {{ title }}&lt;/span&gt;{% endif %}{% endset %}
@@ -3358,7 +3383,7 @@ props:
     &lt;div class=&quot;row g-0 {{ layout == &#x27;image-right&#x27; ? &#x27;flex-md-row-reverse&#x27; : &#x27;&#x27; }}&quot;&gt;
       {% if has_image %}
         &lt;div class=&quot;col-md-5&quot;&gt;
-          &lt;img src=&quot;{{ image.src }}&quot; alt=&quot;{{ img_alt }}&quot; class=&quot;jarvis-card__img jarvis-card__img--side w-100 h-100&quot;{{ focal_style|raw }}&gt;
+          &lt;img{{ img_attrs }} src=&quot;{{ image.src }}&quot; alt=&quot;{{ img_alt }}&quot; class=&quot;jarvis-card__img jarvis-card__img--side w-100 h-100&quot;{{ focal_style|raw }}&gt;
         &lt;/div&gt;
       {% endif %}
       &lt;div class=&quot;{{ has_image ? &#x27;col-md-7&#x27; : &#x27;col-12&#x27; }}&quot;&gt;
@@ -3372,7 +3397,7 @@ props:
   &lt;/div&gt;
 {% else %}
   &lt;div class=&quot;{{ base }}&quot;&gt;
-    {% if has_image %}&lt;img src=&quot;{{ image.src }}&quot; alt=&quot;{{ img_alt }}&quot; class=&quot;card-img-top jarvis-card__img&quot;{{ focal_style|raw }}&gt;{% endif %}
+    {% if has_image %}&lt;img{{ img_attrs }} src=&quot;{{ image.src }}&quot; alt=&quot;{{ img_alt }}&quot; class=&quot;card-img-top jarvis-card__img&quot;{{ focal_style|raw }}&gt;{% endif %}
     &lt;div class=&quot;card-body&quot;&gt;
       {% if title %}&lt;{{ h }} class=&quot;card-title h4&quot;&gt;{{ title_html }}&lt;/{{ h }}&gt;{% endif %}{{ date_line }}
       {% if body %}&lt;div class=&quot;card-text&quot;&gt;{{ body|raw }}&lt;/div&gt;{% endif %}
@@ -3398,7 +3423,10 @@ props:
 .jarvis-card.h-100:not(:only-child) {
   height: auto !important;
 }
+/* height: auto because the &lt;img&gt; has a height attribute, which would otherwise
+   set the height in pixels and beat the aspect-ratio below. */
 .jarvis-card__img {
+  height: auto;
   object-fit: cover;
 }
 /* Hover effect (the `hover` prop): 2px lift, a soft shadow and a slight

@@ -75,6 +75,11 @@ props:
       title: 'Alt text'
       description: 'Used only when "Override alt text" is on. Leave empty to keep the media alt text.'
       type: string
+    priority:
+      title: 'Load eagerly (above the fold)'
+      description: 'Turn on for a card visible without scrolling, so its image does not wait for lazy loading.'
+      type: boolean
+      default: false
     title:
       title: Title
       type: string
